@@ -24,7 +24,7 @@
 | GUI 自动化 | [GUI 方法论](./bestpractice_gui_automation.md) |
 | 浏览器 fetch/XHR 协议调试 | [Ajax Capture](./playwright_ajax_capture.md) |
 | 新建或改写 skill | [Skill 写作指南](./bestpractice_skill_writing.md) |
-| 中文任务汇报、进度与排查 | [简化技术中文](../../integrations/pi/skills/ste-zh/SKILL.md)，随全局沟通规则默认启用 |
+| 中文任务汇报、进度与排查 | [常驻沟通规则](../COMMUNICATION.md#简化技术中文任务汇报进度与排查)；Pi 命令入口 [`/skill:ste-zh`](../../integrations/pi/skills/ste-zh/SKILL.md) |
 | AI 产品/技术选型 | [产品设计](./bestpractice_ai_product_design.md)、[决策逆向分析](./bestpractice_product_decision_analysis.md) |
 
 ## 调研与资料
