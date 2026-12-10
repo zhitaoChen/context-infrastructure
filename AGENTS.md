@@ -4,10 +4,16 @@
 
 ## 每次 Session
 
+新建、恢复或压缩后丢失常驻上下文的会话，在回答或执行任务前先读取本文件和以下入口。
+全局接入由 `integrations/install.ps1` 管理，覆盖 pi、Copilot CLI、VS Code、Claude Code 和 Codex；
+新增 AI 工具必须接入其原生用户指令入口，不能假设它自动认识本仓库。
+所有相对路径以本仓库为根。必要入口不可读时先报告路径或权限问题，暂停任务，
+直到恢复访问或用户明确允许无上下文继续。运行时高优先级指令始终优先。
+
 只加载以下常驻入口：
 
 1. `rules/SOUL.md`
-2. `rules/USER.md`，以及存在时的本机 `rules/USER.local.md`
+2. `rules/USER.md`
 3. `rules/COMMUNICATION.md`
 4. `rules/WORKSPACE.md`
 5. `rules/skills/INDEX.md`
@@ -37,12 +43,12 @@
 - 每日整理候选；每周只生成审阅建议，经用户确认后才应用到 rules。
 - 新会话需要记忆或任务结束准备采集时运行 `tools/brain/memory.py status`，
   有失败、待审稿或语义搜索门槛提示时告知用户，不反复提醒相同的已知问题。
-- 长任务/中断恢复先读 `rules/skills/workflow_long_task_recovery.md`；项目检查点留在
+- 长任务/中断恢复先读 `rules/skills/engineering/long_task_recovery.md`；项目检查点留在
   目标项目获准的本地 artifact 目录，不把任务状态塞进中央长期记忆。
 
 ## Multi-Agent
 
-调用 sub-agent 或独立审阅载体前，先读 `rules/skills/workflow_parallel_subagents.md`。
+调用 sub-agent 或独立审阅载体前，先读 `rules/skills/agent_ops/parallel_subagents.md`。
 工程实现默认主线程完成；独立 code/privacy/design review 可使用 fresh context，但先核对
 当前用户及运行时的委派授权，不因任务复杂或参考文件建议而自动启动。单点任务不要为了并行而并行。
 同批就绪的已授权任务使用运行时支持的统一编排；原生异步完成走通知，不另建轮询。

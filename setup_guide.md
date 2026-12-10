@@ -1,6 +1,6 @@
 # Setup Guide
 
-本仓库提供跨项目 brain、按需路由与后台记忆整理；当前本机使用 Pi，保留 Copilot 安装方案。
+本仓库提供跨工具、跨项目的 brain 启动协议、按需路由与后台记忆整理；保留 pi 与 Copilot 安装方案。
 完整阶段与验收见 [README](README.md#实际工作闭环每一步做什么)。
 只启用通用方法；股票交易、跨境电商专属流程需要真实业务目标和验收标准，尚未内置。
 
@@ -11,28 +11,52 @@
 它记录关键任务、定时设置、状态边界与未完成项；实时运行状态仍以 CLI 和计划任务为准。
 
 - `AGENTS.md`：常驻规则和 lazy-loading 边界。
-- `rules/USER.md`：公开模板；本机配置在被 Git 忽略的 `rules/USER.local.md`。
-- `rules/skills/INDEX.md`：参考工作流索引，命中后再读具体文件。
+- `rules/USER.md`：用户工作流偏好配置（仅保存非敏感、可公开偏好）。
+- `rules/skills/INDEX.md`：参考工作流索引（按四类任务域二级分类），命中后再读具体文件。
 - `integrations/copilot/skills/personal-brain/SKILL.md`：唯一原生 brain skill。
 - `contexts/memory/INBOX.md`：事务采集方法，不是可追加的数据文件。
 
 ## 新机器安装
 
 ```powershell
-.\integrations\copilot\install.ps1 -WhatIf
+.\integrations\install.ps1 -WhatIf
+.\integrations\install.ps1
+# 可选的 Copilot 原生 skill
 .\integrations\copilot\install.ps1
 copilot instruction list --json
 copilot skill list --json
 ```
 
-安装器将 skill 源目录注册到 Copilot，并在用户级 instructions 中维护一个带标记的
-bootstrap；保留其他用户指令，不复制全套文档。仓库移动后重新安装并清理旧注册路径。
+统一安装器在原生用户指令中维护带标记的 bootstrap，先读中央 `AGENTS.md`、身份、用户配置、
+沟通、目录路由和 skill 索引，再执行项目任务。仅替换托管区块，保留其他内容；改动前生成
+同目录 `.personal-brain.<id>.bak`，重复运行不重复追加。发现不完整标记时拒绝安装。
+
+| 工具 | 用户入口 |
+|---|---|
+| pi | `~/.pi/agent/AGENTS.md`，存在更高优先级文件时更新实际生效文件；支持 `PI_CODING_AGENT_DIR` |
+| Copilot CLI / VS Code Copilot harness | `~/.copilot/copilot-instructions.md`；支持 `COPILOT_HOME` |
+| VS Code Local harness | 已存在的 Code / Code Insiders 用户目录及 profiles 下 `prompts/personal-brain.instructions.md`，`applyTo: '**'` |
+| Claude Code | `~/.claude/CLAUDE.md`，保留既有 XAP 等指令 |
+| Codex | `~/.codex/AGENTS.md`；存在 override 时更新 override，支持 `CODEX_HOME` |
+
+用 `-Tools pi,copilot` 限定工具；用 `-UserHome <临时目录>` 隔离验证。其他支持指令文件的工具
+可用 `-Tools @() -InstructionFile <其原生入口>` 接入，必须先确认该工具的发现机制。
+VS Code 新建 profile、新装 Stable 或仓库移动后重新运行安装器。可选 Copilot 安装器另注册 skill。
 Git clone 本身不会安装全局入口或系统任务。
 
-新会话自动发现入口；现有会话可 `/skills reload`。
-跨仓库首次访问仍可能需要 `/add-dir <brain-root>` 或启动时
-`copilot --add-dir <brain-root>`。不能把自动发现与授权访问混为一谈。
-本机入口不会自动同步到其他机器、VS Code 扩展或 Copilot cloud agent。
+pi 当前会话用 `/reload`；其他工具重启或新建会话。Copilot 的 `/skills reload` 只重载 skill，
+不能当作全局指令已经重载的证明。跨仓库访问可能需要 `/add-dir <brain-root>` 或
+`copilot --add-dir <brain-root>`；其他沙箱同样需要用户授予目录访问，安装器不放宽权限。
+必要文件不可读时应暂停并报告，不能伪称已加载。
+
+这是用户指令层接入，不是操作系统强制门禁。无法控制禁用指令的工具、自定义 SDK resource
+loader、没有本地文件权限的聊天软件、远程容器、其他机器或 cloud agent；它们要单独安装和授权。
+VS Code 行内补全不采用这些聊天指令。pi 自定义 agent directory 也需分别安装。
+配置支持依据：[pi Configuration](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/configuration.md)、
+[VS Code](https://code.visualstudio.com/docs/agent-customization/custom-instructions)、
+[Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions)、
+[Claude Code](https://code.claude.com/docs/en/memory)、
+[Codex](https://developers.openai.com/codex/guides/agents-md)。
 
 ## 后台记忆
 
@@ -65,7 +89,7 @@ Core 不需要 `.env`；Pi 后台复用已配置模型认证，旧 Copilot 方�
 ## 长任务与归档
 
 长任务检查点保存在目标项目获准的本地目录，规范见
-[长任务恢复](rules/skills/workflow_long_task_recovery.md)。这是可恢复性，不是保证永不丢上下文。
+[长任务恢复](rules/skills/engineering/long_task_recovery.md)。这是可恢复性，不是保证永不丢上下文。
 
 Apple/iOS、媒体、营销、邮件、发布及旧 OpenCode 代码已归档，不参与索引匹配。
 外部 writing-skill 等迁移链接不等于安装完成；需要时确认依赖再安装。
@@ -74,6 +98,7 @@ Apple/iOS、媒体、营销、邮件、发布及旧 OpenCode 代码已归档，�
 ## 本地验证
 
 ```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File integrations\test_install.ps1
 python -m unittest discover -s tools\brain\tests -v
 ```
 

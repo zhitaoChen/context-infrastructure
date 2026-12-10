@@ -16,13 +16,17 @@
 ```powershell
 git clone https://github.com/zhitaoChen/context-infrastructure
 Set-Location context-infrastructure
+.\integrations\install.ps1 -WhatIf
+.\integrations\install.ps1
+# 可选：另注册 Copilot 的按需原生 skill
 .\integrations\copilot\install.ps1
 ```
 
-公开用户模板是 [`rules/USER.md`](rules/USER.md)，个人配置留在被 Git 忽略的 `rules/USER.local.md`。
-Copilot CLI 通过用户级
-`~/.copilot/copilot-instructions.md` 自动定位本仓库，再按 [`AGENTS.md`](AGENTS.md)
-执行 lazy loading。
+用户配置文件是 [`rules/USER.md`](rules/USER.md)，只保存非敏感的跨项目工作流偏好。
+统一安装器将同一启动协议接入 pi、Copilot CLI、VS Code、Claude Code 和 Codex 的用户级指令。
+每次会话先读 [`AGENTS.md`](AGENTS.md) 及常驻规则，再按任务 lazy load；不复制整套知识库。
+安装保留已有指令并备份修改文件，重复运行不会重复追加。新增工具仍需接入其原生指令入口。
+这属于指令接入，不是所有 AI 软件的系统级强制拦截；权限、禁用指令和自定义 SDK 仍有边界。
 
 详细步骤见 [`setup_guide.md`](setup_guide.md)。
 
@@ -66,8 +70,8 @@ context-infrastructure/
 │   ├── USER.md                  # 你的偏好和背景（模板）
 │   ├── COMMUNICATION.md         # 沟通风格指南（可直接用）
 │   ├── WORKSPACE.md             # 目录路由索引
-│   ├── axioms/                  # 43 条决策公理（展示层）
-│   └── skills/                  # 25+ 个可复用 skill（展示层）
+│   ├── axioms/                  # 13 条核心决策公理
+│   └── skills/                  # 13 份核心 skill（按 engineering/evaluation/agent_ops/research_writing 二级分类）
 │
 ├── contexts/
 │   ├── memory/
@@ -91,7 +95,8 @@ context-infrastructure/
 │   ├── brain/                   # 事务记忆 CLI 和测试
 │   └── archive/                  # 未启用的外部集成
 │
-├── integrations/copilot/        # 原生 skill 与全局入口安装器
+├── integrations/install.ps1     # 多工具用户级会话入口安装器
+├── integrations/copilot/        # Copilot 可选原生 skill
 └── adhoc_jobs/                  # 按需任务存放目录
 ```
 
@@ -102,7 +107,7 @@ context-infrastructure/
 
 ## 三层结构
 
-**展示层（可以参考，不能复制）**：[`rules/axioms/`](rules/axioms/) 和 [`rules/skills/`](rules/skills/) 包含了这个系统积累一年的内容。43 条公理是从具体经历中蒸馏出来的，skills 是从真实项目中总结的。这些代表原作者的视角，对你有参考价值，但不能替代你自己积累的认知。
+**展示层（按需参考）**：[`rules/axioms/`](rules/axioms/) 和 [`rules/skills/`](rules/skills/) 已精简为 13 条可执行核心公理与 13 份按任务域二级分类的核心 skill。
 
 **当前 active 层**：[`rules/SOUL.md`](rules/SOUL.md)、[`rules/USER.md`](rules/USER.md)、
 [`rules/COMMUNICATION.md`](rules/COMMUNICATION.md) 和两个索引组成常驻入口。具体 skills
