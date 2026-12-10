@@ -127,7 +127,7 @@ LLM 的端到端处理可能比显式规则更robust。这是从"程序思维"�
 ## 注意事项
 
 - **生产力陷阱**：为节省微小 Token 成本而牺牲开发者心智带宽和 Flow 状态，属于过早优化
-- **物理锚点**：复杂逻辑校验的最终防线是物理常识（见 `bestpractice_temporal_info_verification.md`）
+- **物理锚点**：复杂逻辑校验的最终防线是物理常识（见 `../research_writing/temporal_info_verification.md`）
 - **上下文腐烂**：定期反思和固化方法论，避免上下文在 session 间丢失
 
 ---

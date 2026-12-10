@@ -2,10 +2,10 @@
 id: axiom_v4_temporal_grounding_prevents_hallucination_2026
 category: trust
 created: 2026-02-23
-updated: 2026-11-30
+updated: 2026-12-09
 ---
 
-# V4. 时间锚定防止幻觉
+# V04. 时间锚定防止幻觉
 
 ## 核心公理
 
@@ -17,4 +17,4 @@ updated: 2026-11-30
 - **核对哪一层。** 发布公告能证明产品已经发布，不能证明指定账号、区域或接口已经可用。按问题选择直接证据，并区分来源发布日、数据截至日和实际核验日。
 - **何时重新查。** 在关键操作前，或版本更新、证据冲突、行为变化时复核。没有适用证据时，给出最后已验证的范围，不把旧结果写成当前事实。
 
-执行方法见 [时间敏感信息验证](../skills/bestpractice_temporal_info_verification.md)。相关原则：[V02 可验证性](v02_verifiability.md)、[T04 数据优于观点](t04_data_over_opinion.md)。
+执行方法见 [时间敏感信息验证](../skills/research_writing/temporal_info_verification.md)。相关原则：[V02 可验证性](v02_verifiability.md)。

@@ -23,7 +23,7 @@
 ## 2. 报告与观点的默认协议 (Evidence-weighted Writing)
 
 以下规则自动适用于报告、调研结论、复盘、观点分析和超过两段的 Markdown；开始写作前先读取
-[`rules/skills/bestpractice_evidence_weighted_writing.md`](skills/bestpractice_evidence_weighted_writing.md)。
+[`rules/skills/research_writing/evidence_weighted_writing.md`](skills/research_writing/evidence_weighted_writing.md)。
 
 正文只展开影响读者判断的结论和证据，事实、解释和待验证假设分开。证据分级、首屏结构和取舍方法以该 Skill 为准，不在常驻规则中重复。
 
@@ -43,19 +43,9 @@
 
 ---
 
-## 4. 长文与文档类型路由 (Routing Guide)
+## 4. 长文与文档写作边界
 
-在开始撰写超过两段的文档或长回复之前，Agent 必须先根据目标受众进行类型路由：
+撰写超过两段的文档、报告或复盘时，统一遵循本文件规范与 [`rules/skills/research_writing/evidence_weighted_writing.md`](skills/research_writing/evidence_weighted_writing.md)：
 
-```mermaid
-graph TD
-    A[加载证据加权写作协议] --> H[确定文档目的与读者]
-    H -->|薄上下文: 陌生读者/外部课程/自媒体/社区| B[External-facing]
-    H -->|厚上下文: 用户本人/协作者/AI Agent/工作流| C[Internal-facing]
-
-    B -->|1. 加载外部写作工作流| D(rules/skills/workflow_external_writing.md)
-    B -->|2. 加载外部长文微观文风手册| E(rules/skills/bestpractice_external_prose.md)
-
-    C -->|1. 加载内部写作工作流| F(rules/skills/workflow_internal_writing.md)
-    C -->|2. 加载内部视觉组件规范| G(rules/skills/bestpractice_internal_visuals.md)
-```
+- **面向内部（用户本人、协作者或 Agent）**：先给核心结论、关键证据、主要不确定性与建议动作，细节按需展开。
+- **面向外部（陌生读者、文档或分享）**：明确目标读者和核心论点，去掉内部术语与过程流水账，保证每段推进主旨。

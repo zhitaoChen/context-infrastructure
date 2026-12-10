@@ -12,7 +12,7 @@
   仅 CPU 活跃或 PID 存在不能证明任务有进展。
 - 不凭“很久没输出”直接 kill。先排除正常长计算，确认停止不会破坏输出。
 - 确需停止时只操作该任务的确切 ID，先保存可用检查点，再采用有界重试。
-- 恢复方法见 [长任务恢复](./workflow_long_task_recovery.md)，持久调度见
+- 恢复方法见 [长任务恢复](../engineering/long_task_recovery.md)，持久调度见
   [延时执行](./delayed_execution.md)。
 
 记忆后台用 `python <brain-root>\tools\brain\memory.py status` 查看最后运行状态；

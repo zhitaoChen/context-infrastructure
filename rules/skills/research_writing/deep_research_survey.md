@@ -152,7 +152,7 @@ External mode 选定后，还需要回答一个更根本的问题：**这件事�
 **启动 Sub-agent**:
 
 只在任务确有独立且足够大的调查范围时使用 subagent，不要求固定数量或固定重叠率。
-调用方式见 `workflow_parallel_subagents.md`，仅使用当前运行时已注册类型；
+调用方式见 `../agent_ops/parallel_subagents.md`，仅使用当前运行时已注册类型；
 不要沿用旧 OpenCode 模型路由或未经核实的零留存声明。
 
 ```json
@@ -223,7 +223,7 @@ Brainstorm 不是标题润色，也不是多 agent 泛泛复述。它必须转�
 **External-facing 分析文章** → 按任务需要参考外部 writing-skill；尚未安装时使用
 `rules/COMMUNICATION.md` 的写作原则。不要调用不存在的 Antigravity CLI 或预设外部模型。
 
-**Internal memo**（面向用户本人或共享上下文的协作者）→ 加载 [内部写作工作流](https://github.com/grapeot/writing-skill/blob/master/skills/workflow_internal_writing.md)。先呈现最影响决策的结论和依据，并保留未确认点与下一步动作。动笔前读取 `../COMMUNICATION.md`。
+**Internal memo**（面向用户本人或共享上下文的协作者）→ 先呈现最影响决策的结论和依据，并保留未确认点与下一步动作。动笔前读取 `../../COMMUNICATION.md` 与 `evidence_weighted_writing.md`。
 
 **共享格式要求**（两种 mode 通用）:
 - 中文 Markdown
@@ -307,4 +307,4 @@ Brainstorm 不是标题润色，也不是多 agent 泛泛复述。它必须转�
 | 用错 subagent 类型 | Copilot 使用 `agent_type`；可用值与参数以当前工具 schema 为准，不假定任何模型已配置 |
 | 调研结果变成 vendor marketing 汇总 | Phase 1 提取 claim，Phase 2 按证据功能分配维度，Phase 3 核查验证状态 |
 
-写作阶段的 reader takeaway、article warrant、source contract 与成稿验收要求见 [writing-skill](https://github.com/grapeot/writing-skill/blob/master/skills/workflow_external_writing.md)。
+写作阶段按 `../../COMMUNICATION.md` 与 `evidence_weighted_writing.md` 执行成稿验收。

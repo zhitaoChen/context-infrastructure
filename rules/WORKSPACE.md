@@ -5,8 +5,7 @@
 ## Active
 
 - 常驻身份与沟通：`rules/SOUL.md`、`rules/USER.md`、`rules/COMMUNICATION.md`
-- 本机用户配置：`rules/USER.local.md`（可选，Git 忽略，不是长期记忆输入）
-- Skill 路由：`rules/skills/INDEX.md`
+- Skill 路由：`rules/skills/INDEX.md`（下设 `engineering/`、`evaluation/`、`agent_ops/`、`research_writing/`）
 - 决策公理路由：`rules/axioms/INDEX.md`
 - 采集与检索入口：`contexts/memory/INBOX.md`、`contexts/memory/OBSERVATIONS.md`
 - 实际记忆、视图、审阅稿、日志：`contexts/memory/.local/`（Git 忽略）
@@ -18,7 +17,7 @@
 - 通用工具：`tools/`
 - 事务记忆 CLI 与测试：`tools/brain/`
 - Copilot 原生 skill：`integrations/copilot/skills/personal-brain/SKILL.md`
-- 长任务恢复约定：`rules/skills/workflow_long_task_recovery.md`（检查点留在目标项目）
+- 长任务恢复约定：`rules/skills/engineering/long_task_recovery.md`（检查点留在目标项目）
 - 一次性跨项目实验：`adhoc_jobs/<project>/`
 
 ## 源码、敏感配置与云盘产物
