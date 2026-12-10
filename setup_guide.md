@@ -13,7 +13,7 @@
 - `AGENTS.md`：常驻规则和 lazy-loading 边界。
 - `rules/USER.md`：用户工作流偏好配置（仅保存非敏感、可公开偏好）。
 - `rules/skills/INDEX.md`：参考工作流索引（按四类任务域二级分类），命中后再读具体文件。
-- `integrations/copilot/skills/personal-brain/SKILL.md`：唯一原生 brain skill。
+- `integrations/copilot/skills/personal-brain/SKILL.md`：Copilot 原生 brain skill；`integrations/pi/skills/ste-zh/SKILL.md`：Pi 汇报规范 skill。
 - `contexts/memory/INBOX.md`：事务采集方法，不是可追加的数据文件。
 
 ## 新机器安装

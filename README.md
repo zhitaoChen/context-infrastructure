@@ -67,7 +67,7 @@ context-infrastructure/
 │
 ├── rules/
 │   ├── SOUL.md                  # AI 的身份和行为基调（模板）
-│   ├── USER.md                  # 你的偏好和背景（模板）
+│   ├── USER.md                  # 跨项目非敏感工作流偏好
 │   ├── COMMUNICATION.md         # 沟通风格指南（可直接用）
 │   ├── WORKSPACE.md             # 目录路由索引
 │   ├── axioms/                  # 13 条核心决策公理
