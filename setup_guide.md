@@ -58,13 +58,19 @@ VS Code 行内补全不采用这些聊天指令。pi 自定义 agent directory �
 [Claude Code](https://code.claude.com/docs/en/memory)、
 [Codex](https://developers.openai.com/codex/guides/agents-md)。
 
-## 后台记忆
+## 后台记忆与新设备定时任务
 
 从另一个仓库也可执行：
 
 ```powershell
 python <brain-root>\tools\brain\memory.py status
 ```
+
+本仓库的 Pi 会话内每日维护任务已持久化定义为 [`periodic_jobs/ai_heartbeat/pi_loop_schedule.json`](periodic_jobs/ai_heartbeat/pi_loop_schedule.json)（每天北京时间 `23:00`，周日串行执行周综合并向所有在线 Pi peers 广播更新状态）。在新设备上启用步骤：
+1. 在仓库根目录运行 `python tools/brain/memory.py status`，检查 `pi_loop_schedule.all_registered`（确认 `.pi-loop.config.json` 中 `recurringMaxAgeMs` 为 `0`）。
+2. 如需开启本机历史提炼，先确认并运行 `python tools/brain/conversation_daily.py configure --confirmed`。
+3. 在仓库根目录打开 Pi 会话，读取 `periodic_jobs/ai_heartbeat/pi_loop_schedule.json`，按其中字段调用 `cron_create` 注册本机持久任务（注册状态落在被 Git 忽略的 `.pi-loop.json`，不影响其他设备）。
+4. 切勿与 Windows 后台任务 `PersonalBrain-Pi-Daily` / `PersonalBrain-Pi-Weekly` 同时启用。
 
 采集有两个入口：Agent 主动提交已验证方法；或用户确认范围并启用 Observer 后，
 由定时器只读扫描本地 Copilot、Claude Code 和 Codex 历史、筛选独立工作流请求，

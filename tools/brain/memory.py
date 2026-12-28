@@ -261,7 +261,8 @@ class Store:
                             "observer_configured": (self.local / "observer.json").is_file(),
                             "conversation_configured":
                                 (self.local / "conversation_daily.json").is_file()},
-                "semantic_search": semantic_status(self.root)}
+                "semantic_search": semantic_status(self.root),
+                "pi_loop_schedule": pi_loop_schedule_status(self.root)}
 
     def resolve_review(self, key, state, note, confirmed):
         if not confirmed:
@@ -293,6 +294,47 @@ def semantic_status(root):
                              and not Path(base, f).is_symlink())
     return {"document_count": total, "threshold": 100, "suggest_enable": total >= 100,
             "enabled": False}
+
+
+def pi_loop_schedule_status(root):
+    spec_path = root / "periodic_jobs" / "ai_heartbeat" / "pi_loop_schedule.json"
+    loop_path = root / ".pi-loop.json"
+    config_path = root / ".pi-loop.config.json"
+    defined_tasks = []
+    if spec_path.is_file():
+        try:
+            spec = json.loads(spec_path.read_text(encoding="utf-8"))
+            defined_tasks = [t for t in spec.get("tasks", []) if isinstance(t, dict)]
+        except (OSError, ValueError):
+            defined_tasks = []
+    registered_tasks = []
+    if loop_path.is_file():
+        try:
+            loop = json.loads(loop_path.read_text(encoding="utf-8"))
+            registered_tasks = [t for t in loop.get("tasks", []) if isinstance(t, dict)]
+        except (OSError, ValueError):
+            registered_tasks = []
+    recurring_max_age_ms = None
+    if config_path.is_file():
+        try:
+            recurring_max_age_ms = json.loads(config_path.read_text(encoding="utf-8")).get("recurringMaxAgeMs")
+        except (OSError, ValueError):
+            recurring_max_age_ms = None
+    registered_crons = {t.get("cron") for t in registered_tasks if t.get("recurring") and t.get("durable")}
+    missing = [
+        {"id": t.get("id"), "cron": t.get("cron"), "label": t.get("label")}
+        for t in defined_tasks
+        if t.get("cron") not in registered_crons
+    ]
+    return {
+        "spec_file": "periodic_jobs/ai_heartbeat/pi_loop_schedule.json",
+        "spec_present": spec_path.is_file(),
+        "defined_count": len(defined_tasks),
+        "registered_count": len(registered_tasks),
+        "all_registered": bool(defined_tasks) and not missing,
+        "missing_tasks": missing,
+        "recurring_max_age_ms": recurring_max_age_ms,
+    }
 
 
 def daily_decisions(payload, rows):

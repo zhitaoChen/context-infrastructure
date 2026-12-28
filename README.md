@@ -47,7 +47,10 @@ Set-Location context-infrastructure
 
 ### 调度与多机边界
 
-当前 pi 会话内维护默认每天北京时间 **23:00**，周日在同一任务中先日整理、再周整理；缺少周执行记录时补跑。规约见 [`pi_maintenance.md`](periodic_jobs/ai_heartbeat/prompts/pi_maintenance.md)。它需要 pi 保持运行，不代表机器关机后仍能执行。
+当前 pi 会话内维护默认每天北京时间 **23:00**，周日在同一任务中先日整理、再周整理，并在完成后向所有在线 Pi peers 广播周度更新通告（无论本周有无公开规则/skill 变更均广播）；缺少周执行记录时补跑。
+- 跨设备持久化的定时任务清单位于 [`periodic_jobs/ai_heartbeat/pi_loop_schedule.json`](periodic_jobs/ai_heartbeat/pi_loop_schedule.json)，执行规约见 [`pi_maintenance.md`](periodic_jobs/ai_heartbeat/prompts/pi_maintenance.md)。
+- **新设备启用**：clone 仓库并运行 `python tools/brain/memory.py status` 后，查看 `pi_loop_schedule.all_registered`；若未注册，在仓库根目录打开 Pi 会话，让 Pi 读取 `periodic_jobs/ai_heartbeat/pi_loop_schedule.json` 并调用 `cron_create` 注册本机持久任务（`.pi-loop.json` 仅存本机状态且被 Git 忽略），再按需完成本机历史授权。
+- 它需要 pi 保持运行，不代表机器关机后仍能执行。
 
 Windows 后台执行器是另一种可选部署，必须单独安装、授权并核验计划任务，见 [`docs/CRONTAB.md`](docs/CRONTAB.md)。不要因仓库含有脚本便声称本机已安装；也不要同时开启两套调度而重复处理。
 
@@ -84,6 +87,7 @@ context-infrastructure/
 │
 ├── periodic_jobs/
 │   └── ai_heartbeat/
+│       ├── pi_loop_schedule.json # Pi 会话内每日维护定时任务声明式清单
 │       ├── install.ps1          # 可选 Copilot Windows 任务安装器
 │       ├── install_pi.ps1       # 可选 pi Windows 任务安装器
 │       ├── run.ps1              # Copilot 非交互执行入口

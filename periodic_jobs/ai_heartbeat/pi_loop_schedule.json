@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "description": "Personal Brain Pi 会话内每日知识维护定时任务声明式清单（跨设备持久化定义；本机注册状态保存在被 Git 忽略的 .pi-loop.json）",
+  "config_requirements": {
+    "file": ".pi-loop.config.json",
+    "recurringMaxAgeMs": 0
+  },
+  "prerequisites": [
+    "在仓库根目录的 Pi 会话中启用，并保持该会话运行",
+    "先完成本机历史授权：python tools/brain/conversation_daily.py configure --confirmed",
+    "勿同时启用 Windows 后台计划任务 PersonalBrain-Pi-Daily / PersonalBrain-Pi-Weekly，避免重复处理"
+  ],
+  "tasks": [
+    {
+      "id": "daily-knowledge-maintenance",
+      "label": "每日23点全量真实对话维护（周日综合并广播peer）",
+      "cron": "0 23 * * *",
+      "timezone": "Asia/Shanghai",
+      "recurring": true,
+      "durable": true,
+      "spec_file": "periodic_jobs/ai_heartbeat/prompts/pi_maintenance.md",
+      "prompt": "在当前Pi会话执行本仓库知识维护。先完整读取 periodic_jobs/ai_heartbeat/prompts/pi_maintenance.md、README.md、AGENTS.md 及本机授权配置 contexts/memory/.local/conversation_daily.json，严格遵循最新规约执行：每日全量覆盖北京时间目标日已落盘真实问答与近21天未审积压，分页审阅并事务提交至待审清零，分页运行 daily 分类至清空；周日（或漏跑补跑）串行执行 weekly 综合、安全合并归位并验证提交推送，完成后向所有在线 Pi peers 广播周度状态（无论本周有无公开规则/skill更新均广播）。最后复扫并按规约汇报。"
+    }
+  ]
+}

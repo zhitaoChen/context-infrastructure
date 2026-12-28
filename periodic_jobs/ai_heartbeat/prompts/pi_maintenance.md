@@ -11,11 +11,17 @@
 5. 北京时间周日，在 daily 后执行 weekly；其他日期若最近应执行的周日之后没有 weekly 成功或正常跳过记录，也补跑。检查 runs，而非仅检查调度 lastFiredAt。读取 weekly_reflector.md，使用 weekly_rows/weekly_proposals/run_worker，由当前 pi 综合已接受的非敏感证据。证据不足返回空提案，不凑技能或公理。每周输入ID和处理进度由事务接口记录，不手改。
 6. 检查所有遗留待审提案及本轮新草稿，逐项比较既有规则，核验可公开性与适用性。重复内容合并，工具细节留在工具层；记录每项落地文件、已有等效规则或具体证据缺口。不能停在生成草稿后就宣称维护完成，也不生成按日公开总结来替代知识归位。用户已持续授权本仓库安全整理产物完成后直接应用、提交并推送，无需逐次询问。只对敏感性不确定、权限扩大或实质性新决策停止并明确提问；不自动改变安全边界。应用完成再调用 resolve-review --decision applied --confirmed，不能用标记代替实际修改。
 7. 本轮可公开产物做必要验证后，以明确文件列表 commit；每次 push（包括失败重试）前再次 fetch，检查是否有新的远端更新，快进或在原分支正常merge远端更新，恢复本地改动并重新验证；只有无法确定的语义冲突才保留现场并报告，不盲目推送。然后 push origin/main；不使用 git add . 或 -A，不夹带原有/并发修改、未知未推送提交，不强推、不自动变基。私有 .local、原始历史、凭据、本机 .pi-loop.json 及锁文件排除。无公开变更不空提交。推送失败明确保留本地提交，不能声称同步成功。
+8. 周日周综合及推送/同步流程完成后（包括非周日补跑缺失周综合时），向当前 Pi `agent-network` 中所有在线 peers 广播一次周度知识更新通告（**无论本周是否有公开规则/skill 更新均广播**）：
+   - 先调用 `list_peers()` 核对在线 peers；若无其他在线 peer，记录“无在线 peer，跳过广播”即可。
+   - 若有在线 peer，汇总自上次周广播（记录在 `contexts/memory/.local/weekly_broadcast_state.json` 的 `last_broadcast_commit`；首次回溯近 7 天 `git log --since='7 days ago' -- rules/ docs/ integrations/`）以来的公开规则变更：
+     - **有更新时**：列出实际变更的 `rules/skills/`、`rules/axioms/`、`rules/COMMUNICATION.md`、`rules/USER.md` 等文件与一句话要点，并附当前 `origin/main` 短哈希，提示其他会话执行 `git pull`（若在不同设备）或 `/reload` / 重读相关 skill 获取最新规则。
+     - **无更新时**：明确告知“本周日知识维护已完成，本周无新增公开规则/skill 变更”及当前 `origin/main` 短哈希，便于各会话确认同步基线。
+   - 通过 `agent_send({to: 'broadcast', body: ...})` 发送，正文仅包含非敏感公开规则摘要与同步提示，禁止携带对话原文、私有路径或 `.local` 细节。发送后将本次 `week_date`、`last_broadcast_commit`、`peer_count` 与 `has_updates` 写入 `contexts/memory/.local/weekly_broadcast_state.json`，避免同日重试重复广播。
 
 完成本轮后清理待办列表中已完成、明确取消或确认过时的事项；未解决阻塞和仍有效任务必须保留。清理待办不是删除源码、报告、历史证据或停用定时任务的授权。
 
 ## 完成标准
 
-同一触发只由一个维护流程串行完成日整理和到期周整理，不再依赖两个同秒 cron 相互等待。检查 .pi-loop.config.json 的 recurringMaxAgeMs 为0。分别报告目标日期与扫描截止时间、当日真实对话总数/已审阅/待审阅、程序排除的自动提示数、保留首条的重复数、提炼与待分类数、历史积压、weekly实际结果和Git提交/推送；当天待审阅非零必须明确标为部分完成或阻塞，不能笼统说维护完成；输出具体哈希或失败原因，不把prompt已发送视作工作完成。
+同一触发只由一个维护流程串行完成日整理和到期周整理，不再依赖两个同秒 cron 相互等待。检查 .pi-loop.config.json 的 recurringMaxAgeMs 为0。分别报告目标日期与扫描截止时间、当日真实对话总数/已审阅/待审阅、程序排除的自动提示数、保留首条的重复数、提炼与待分类数、历史积压、weekly实际结果、Git提交/推送和周日peer广播结果（在线peer数、是否发送、摘要类型）；当天待审阅非零必须明确标为部分完成或阻塞，不能笼统说维护完成；输出具体哈希或失败原因，不把prompt已发送视作工作完成。
 
-任务默认北京时间每天23:00。pi关闭时不执行；每台机器必须安装/恢复其本地任务并确认时区，Git推送不等于另一台机器已经运行。
+任务定义持久化在 `periodic_jobs/ai_heartbeat/pi_loop_schedule.json`；默认北京时间每天23:00。pi关闭时不执行；每台机器必须按清单安装/恢复其本地任务并确认时区，Git推送不等于另一台机器已经运行。

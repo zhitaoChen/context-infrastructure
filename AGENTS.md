@@ -42,7 +42,7 @@
   财务、健康、关系、法律或其他敏感数据，也不保存源码、凭据和原始会话。
 - 每日整理候选；每周只生成审阅建议，经用户确认后才应用到 rules。
 - 新会话需要记忆或任务结束准备采集时运行 `tools/brain/memory.py status`，
-  有失败、待审稿或语义搜索门槛提示时告知用户，不反复提醒相同的已知问题。
+  有失败、待审稿、本机定时任务未按 `periodic_jobs/ai_heartbeat/pi_loop_schedule.json` 注册或语义搜索门槛提示时告知用户，不反复提醒相同的已知问题。
 - 长任务/中断恢复先读 `rules/skills/engineering/long_task_recovery.md`；项目检查点留在
   目标项目获准的本地 artifact 目录，不把任务状态塞进中央长期记忆。
 

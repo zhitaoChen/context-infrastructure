@@ -3,7 +3,12 @@
 ## 当前选择：Pi 会话内维护
 
 本机已改用单一持久会话任务，每天北京时间23:00触发；周日同一流程先日整理、再周综合，
-缺少到期周记录时补跑。执行规约见 `periodic_jobs/ai_heartbeat/prompts/pi_maintenance.md`。
+并在完成后向当前 Pi `agent-network` 所有在线 peers 广播周度更新通告（无论本周有无公开规则/skill 变更均广播）；
+缺少到期周记录时补跑。
+跨设备持久化的任务声明见 `periodic_jobs/ai_heartbeat/pi_loop_schedule.json`，
+执行规约见 `periodic_jobs/ai_heartbeat/prompts/pi_maintenance.md`。
+新设备 clone 仓库后，运行 `python tools/brain/memory.py status` 可检查 `pi_loop_schedule` 是否已在本机 `.pi-loop.json` 注册；
+未注册时在仓库根目录的 Pi 会话读取 `periodic_jobs/ai_heartbeat/pi_loop_schedule.json` 并调用 `cron_create` 即可一键拉起。
 运行过程、修改与结果在承载任务的 Pi 会话可见，不再通过隐藏后台模型进程执行。
 每日目标是北京时间当天全部已落盘真实问答，不是抽样16条。先程序分流定时提示，
 真实问答按原始内容去重、保留首次代表；助手回复不同、独立会话证据和长文本分块不合并。
