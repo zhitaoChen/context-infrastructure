@@ -6,15 +6,15 @@
 - Copilot：`personal-brain`（`integrations/copilot/skills/personal-brain/SKILL.md`）
 - Pi：`ste-zh`（`integrations/pi/skills/ste-zh/SKILL.md`，对应 `rules/COMMUNICATION.md` 的汇报规范）
 
-本页其余 Markdown 为按需参考工作流，按任务域分为四类（共 13 份）。
+本页其余 Markdown 为按需参考工作流，按任务域分为四类（共 12 份）。
 
 ## 1. 工程与执行 (`engineering/`)
 
 | 场景 | 参考文件 |
 |---|---|
-| AI 编程的需求、成功标准、验证 | [编程方法论](./engineering/ai_programming_mindset.md) |
+| AI 编程的需求、跨设备前端/浏览器 E2E 门禁、安全基线与验收 | [编程方法论](./engineering/ai_programming_mindset.md) |
 | 调试失败、验证假设、链路归因 | [调试诊断](./engineering/ai_debugging_diagnosis.md) |
-| 风险隔离、真实样本验收、分阶段处理 | [分阶段工作法](./engineering/staged_approach.md) |
+| 风险隔离、测试与云端隔离、真实样本验收、分阶段处理 | [分阶段工作法](./engineering/staged_approach.md) |
 | 长任务、context 丢失、中断恢复、检查点 | [长任务恢复](./engineering/long_task_recovery.md) |
 
 ## 2. 评测与实验 (`evaluation/`)
@@ -29,8 +29,7 @@
 |---|---|
 | 新建或改写 skill | [Skill 写作指南](./agent_ops/skill_writing.md) |
 | 可独立拆分的大任务、并行子 Agent | [并行工作流](./agent_ops/parallel_subagents.md) |
-| 后台任务停滞、失败诊断 | [Watchdog](./agent_ops/watchdog.md) |
-| 延时执行、关闭 CLI 后仍需运行 | [调度边界](./agent_ops/delayed_execution.md) |
+| 后台任务健康检查、防轮询、延时与定时执行边界 | [后台监控与调度](./agent_ops/background_ops.md) |
 
 ## 4. 调研、写作与知识沉淀 (`research_writing/`)
 

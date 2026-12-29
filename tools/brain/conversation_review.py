@@ -18,16 +18,31 @@ except ImportError:
     import observer
 
 # Explicit recurring operational prompts, not arbitrary mentions of schedules.
+# Keep project-specific recurring templates out of public source; load them from
+# contexts/memory/.local/triage_rules.json (Git-ignored) when configured locally.
 OPERATIONAL = re.compile(
-    r"^(?:继续(?:当前新todo|main-placement|完成A组|#\d+|todo\d+)|"
-    r"仅运行个人PiXP实验组|推进Mixed/dev300|main-placement-v3两小时服务恢复探测|"
-    r"每半小时持续推进|持续推进C2实验|自检提示词分层实验任务|"
-    r"每(?:5|10|30)分钟(?:review|检查|推进)|在当前 Pi 会话执行本仓库知识维护|"
-    r"每次本定时触发|继续任务#|每半小时自检|检查并用中文主动报告个人PiXP|"
-    r"继续用户授权的GenSERP部署评测|继续600Query|检查verified部署重试|继续完成用户授权的GenSERP闭环)"
+    r"^(?:继续(?:当前新todo|#\d+|todo\d+)|"
+    r"每半小时持续推进|每(?:5|10|30)分钟(?:review|检查|推进)|"
+    r"在当前 Pi 会话执行本仓库知识维护|每次本定时触发|继续任务#|每半小时自检)"
 )
 TIMER = re.compile(r"timer|定时|自检|半小时|\d+\s*(?:分钟|小时|min)", re.I)
 STATE = re.compile(r"checkpoint|检查点|PID|进程|读取|先读", re.I)
+
+# Plan B shadow signal triage: prioritize high-signal turns without skipping review.
+HIGH_SIGNAL_QUERY = re.compile(
+    r"不对|别这样|不应该|不要|为什么又|以后不要|改回|太啰嗦|无语|服了|搞错|没看懂|"
+    r"以后默认|统一按|统一为|必须|规则|不要留|别放|禁止|不要.*替代|为什么不|怎么老是|"
+    r"建议.*不要|应该先|最小化|不要暴露|不希望|应该要|复核|自动清理|永远不能|真的有删除|"
+    r"适配|不融入|写一下|接通|每天都能|晚上\s*\d+\s*点|目录变成"
+)
+HIGH_SIGNAL_REPLY = re.compile(
+    r"根因|竞态|覆写|误覆盖|校验失败|校验和|413|事故|防呆|门禁|E2E|双视口|Playwright|Fail-Closed"
+)
+LOW_SIGNAL_SHORT = re.compile(
+    r"^(?:继续|好的|可以|可以的|行|明白|嗯|ok|yes|对|你继续|继续呀|继续啊|"
+    r"弄好之后.*push|帮我.*push|你做啊|要的|好点没问题|你说的对|#\d+|C|现在咋样|跑完了吗|有没有)[。！!？?.\s]*$",
+    re.I,
+)
 
 
 # Fingerprints of confirmed recurring prompts, without storing private template text.
@@ -66,17 +81,47 @@ RECURRING_PROMPT_DIGESTS = frozenset({
 })
 
 
-def automated(row):
+def load_local_triage_rules(store=None):
+    if store is None:
+        return set(), ()
+    path = store.local / 'triage_rules.json'
+    if not path.is_file():
+        return set(), ()
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return set(), ()
+    digests = {d for d in data.get('recurring_prompt_digests', []) if isinstance(d, str)}
+    prefixes = tuple(p for p in data.get('operational_prefixes', []) if isinstance(p, str) and p)
+    return digests, prefixes
+
+
+def signal_tier(row):
+    """Classify a real turn into 'high' or 'shadow_low' for Plan B shadow prioritization.
+
+    Shadow mode never auto-dismisses turns; it only orders high-signal turns first and
+    records whether any shadow_low turn still yields distilled observations.
+    """
+    q = (row.get('user_message') or '').strip()
+    a = (row.get('assistant_response') or '').strip()
+    if not a and row.get('messages'):
+        a = '\n'.join(m.get('text', '') for m in row['messages'] if m.get('role') == 'assistant')
+    if LOW_SIGNAL_SHORT.match(q) and not HIGH_SIGNAL_REPLY.search(a):
+        return 'shadow_low'
+    if HIGH_SIGNAL_QUERY.search(q) or HIGH_SIGNAL_REPLY.search(a):
+        return 'high'
+    return 'shadow_low'
+
+
+def automated(row, store=None):
     text = row['user_message'].strip()
-    if hashlib.sha256(text.encode('utf-8')).hexdigest() in RECURRING_PROMPT_DIGESTS:
-        return True
-    # This exact recurring maintenance template was verified in local review.
-    # Mentions of G4/G5, timers, or a request to configure them alone are not enough.
-    if (text.startswith('持续推进当前G4/G5任务并每5分钟自检，工作不等待tick。')
-            and '更新唯一主文档three_treatments_six_changes.md' in text
-            and '全部完成后取消此任务' in text):
+    local_digests, local_prefixes = load_local_triage_rules(store)
+    digest = hashlib.sha256(text.encode('utf-8')).hexdigest()
+    if digest in RECURRING_PROMPT_DIGESTS or digest in local_digests:
         return True
     if text.startswith(observer.AUTOMATED) or text.lower().startswith(daily.agent_history.GENERATED_CLAUDE_PREFIXES):
+        return True
+    if local_prefixes and text.startswith(local_prefixes) and TIMER.search(text) and STATE.search(text):
         return True
     return bool(OPERATIONAL.search(text) and TIMER.search(text) and STATE.search(text))
 
@@ -122,7 +167,7 @@ def prepare(store, days=21, target_date=None):
         seen = {}
         routes = []
         for row in rows:
-            if automated(row) or not row['messages']:
+            if automated(row, store) or not row['messages']:
                 if states[row['id']] == 'pending':
                     routes.append((row, 'out_of_scope'))
                 continue
@@ -143,10 +188,16 @@ def prepare(store, days=21, target_date=None):
                 result['automated_excluded' if reason == 'out_of_scope' else 'exact_duplicates_excluded'] += 1
             remaining = {r['id']: r['state'] for r in db.execute('SELECT id,state FROM history_queue')}
         items = [r for r in seen.values() if remaining[r['id']] == 'pending']
+        tiers = {r['id']: signal_tier(r) for r in items}
+        # Plan B shadow ordering: high-signal turns first, preserve chronological order within each tier.
+        items.sort(key=lambda r: (0 if tiers[r['id']] == 'high' else 1, r['turn_time'], r['id']))
+        shadow_counts = Counter(tiers.values())
         by_day = Counter(history.utc_time(r['turn_time']).astimezone(memory.CST).date().isoformat() for r in items)
         manifest = {'version': 1, 'since': since.isoformat(), 'target_date': end_date.isoformat(),
-                    'scanned_at': memory.now(), 'ids': [r['id'] for r in items],
-                    'coverage': coverage, 'days': dict(sorted(by_day.items())), **result}
+                    'scanned_at': memory.now(), 'ids': [r['id'] for r in items], 'tiers': tiers,
+                    'coverage': coverage, 'days': dict(sorted(by_day.items())),
+                    'shadow_high': shadow_counts.get('high', 0),
+                    'shadow_low': shadow_counts.get('shadow_low', 0), **result}
         memory.atomic_write(store.local / 'session_review_manifest.json', json.dumps(manifest, indent=2))
         store.render()
         return {'window_start': since.isoformat(), 'target_date': end_date.isoformat(),
@@ -154,7 +205,10 @@ def prepare(store, days=21, target_date=None):
                 'real_unique_total': len(seen),
                 'real_representatives_already_reviewed': sum(remaining[r['id']] in ('distilled', 'dismissed') for r in seen.values()),
                 'held_for_review': sum(remaining[r['id']] == 'needs_review' for r in seen.values()),
-                'pending_unique_real_units': len(items), 'coverage': coverage, 'days': dict(sorted(by_day.items())), **result}
+                'pending_unique_real_units': len(items),
+                'shadow_high': manifest['shadow_high'],
+                'shadow_low': manifest['shadow_low'],
+                'coverage': coverage, 'days': dict(sorted(by_day.items())), **result}
 
 
 def show(store, offset=0, limit=20):
@@ -171,6 +225,7 @@ def show(store, offset=0, limit=20):
             raise ValueError('Source changed; prepare a new manifest')
         row = lookup[key]
         result.append({'id': key, 'day': history.utc_time(row['turn_time']).astimezone(memory.CST).date().isoformat(),
+                       'signal_tier': manifest.get('tiers', {}).get(key, signal_tier(row)),
                        'messages': row['messages']})
     return result
 
@@ -198,6 +253,7 @@ def commit(store, payload):
             raise ValueError('Source changed during review')
         counts = Counter()
         run_id = uuid.uuid4().hex
+        tiers = manifest.get('tiers', {})
         with store.connection() as db:
             db.execute('BEGIN IMMEDIATE')
             for ref, state, prepared, reason in decisions:
@@ -206,6 +262,8 @@ def commit(store, payload):
                     raise ValueError('Source already consumed')
                 counts['candidates'] += history.apply_resolution(db, live, state, prepared, reason)['inserted_candidates']
                 counts[state] += 1
+                if state == 'distilled' and tiers.get(ref['id']) == 'shadow_low':
+                    counts['shadow_low_distilled'] += 1
             result = {'state': 'success', 'mode': 'current_session_review', 'processed': len(decisions), **counts}
             db.execute('INSERT INTO runs(id,kind,started,finished,state,detail) VALUES (?,?,?,?,?,?)',
                        (run_id, 'conversation', memory.now(), memory.now(), 'success', json.dumps(result)))

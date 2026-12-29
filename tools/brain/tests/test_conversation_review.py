@@ -47,17 +47,38 @@ class ReviewTests(unittest.TestCase):
         self.assertFalse(review.automated(row('2', '希望每半小时自检是否合适？先读一下我的计划。')))
         self.assertFalse(review.automated(row('3', '你现在是每半个小时搞一次是吧')))
 
-    def test_verified_recurring_g4_g5_template_only(self):
-        prefix = '持续推进当前G4/G5任务并每5分钟自检，工作不等待tick。'
-        template = prefix + '更新唯一主文档three_treatments_six_changes.md，全部完成后取消此任务。'
-        self.assertTrue(review.automated(row('1', template)))
-        self.assertFalse(review.automated(row('2', prefix)))
-        self.assertFalse(review.automated(row('3', '请帮我设置这个定时任务：' + template)))
-        self.assertFalse(review.automated(row('4', 'G4/G5每5分钟自检怎么设置？')))
+    def test_local_triage_rules_support_private_digests_and_prefixes(self):
+        import hashlib
+
+        template = '本地私有定时任务：每5分钟自检并先读checkpoint状态。'
+        digest = hashlib.sha256(template.encode('utf-8')).hexdigest()
+        (self.store.local / 'triage_rules.json').write_text(
+            json.dumps({
+                'recurring_prompt_digests': [digest],
+                'operational_prefixes': ['内部巡检：'],
+            }, ensure_ascii=False),
+            encoding='utf-8',
+        )
+        self.assertTrue(review.automated(row('1', template), self.store))
+        self.assertFalse(review.automated(row('2', '请帮我设置这个定时任务：' + template), self.store))
+        self.assertTrue(review.automated(row('3', '内部巡检：每5分钟检查并先读checkpoint'), self.store))
+        self.assertFalse(review.automated(row('4', '内部巡检：今天有什么进展？'), self.store))
         self.rows = [row('1', template), row('2', '请帮我设置这个定时任务：' + template)]
         result = review.prepare(self.store, 1, '2026-11-09')
         self.assertEqual(result['automated_excluded'], 1)
         self.assertEqual(result['pending_unique_real_units'], 1)
+
+    def test_shadow_signal_tier_orders_high_before_low_without_skipping(self):
+        low = row('1', question='好的', answer='已完成。')
+        high = row('2', question='不对，以后默认发版前必须做双视口验证', answer='已定位根因并补齐E2E门禁。')
+        self.rows = [low, high]
+        result = review.prepare(self.store, 1, '2026-11-09')
+        self.assertEqual(result['pending_unique_real_units'], 2)
+        self.assertEqual(result['shadow_high'], 1)
+        self.assertEqual(result['shadow_low'], 1)
+        page = review.show(self.store, 0, 10)
+        self.assertEqual([item['id'] for item in page], ['2', '1'])
+        self.assertEqual([item['signal_tier'] for item in page], ['high', 'shadow_low'])
 
     def test_recurring_fingerprint_matches_only_exact_prompt(self):
         import hashlib

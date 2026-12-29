@@ -40,7 +40,7 @@
 - 采集前读 `contexts/memory/INBOX.md`，使用事务 CLI；不要追加或编辑生成的视图。
 - 只记录明确非敏感的工作流偏好和已验证工程方法，不保存用户画像、身份、履历、
   财务、健康、关系、法律或其他敏感数据，也不保存源码、凭据和原始会话。
-- 每日整理候选；每周只生成审阅建议，经用户确认后才应用到 rules。
+- 每日整理候选；每周综合审阅并按既有授权将验证过的非敏感方法归位到 rules（涉及敏感边界、权限扩大或实质性新决策仍须用户确认）。
 - 新会话需要记忆或任务结束准备采集时运行 `tools/brain/memory.py status`，
   有失败、待审稿、本机定时任务未按 `periodic_jobs/ai_heartbeat/pi_loop_schedule.json` 注册或语义搜索门槛提示时告知用户，不反复提醒相同的已知问题。
 - 长任务/中断恢复先读 `rules/skills/engineering/long_task_recovery.md`；项目检查点留在
