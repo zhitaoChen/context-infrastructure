@@ -36,8 +36,13 @@ try {
     Assert ([IO.File]::ReadAllText($claude).StartsWith("# Existing rules`nKeep this exactly.")) 'Existing rules lost'
     Assert (-not (Test-Path (Join-Path $sandbox '.pi/agent/AGENTS.md'))) 'Ignored active pi override'
     Assert (-not (Test-Path (Join-Path $sandbox '.codex/AGENTS.md'))) 'Ignored active Codex override'
+    $piSettings = Join-Path $sandbox '.pi/agent/settings.json'
+    Assert (Test-Path -LiteralPath $piSettings) 'Missing Pi settings.json for ste-zh skill'
+    $piSkills = (Get-Content -LiteralPath $piSettings -Raw | ConvertFrom-Json).skills
+    Assert ($piSkills.Count -eq 1 -and $piSkills[0].EndsWith('integrations/pi/skills/ste-zh')) 'Missing ste-zh registration'
     & $installer -UserHome $sandbox
     foreach ($file in $entries) { Assert ([IO.File]::ReadAllText($file) -ceq $snapshots[$file]) "Not idempotent: $file" }
+    Assert (@((Get-Content -LiteralPath $piSettings -Raw | ConvertFrom-Json).skills).Count -eq 1) 'Duplicate ste-zh registration'
     Assert (@(Get-ChildItem -LiteralPath (Split-Path $claude -Parent) -Filter '*.bak').Count -eq 1) 'Unchanged install created backups'
     # A malformed later destination must prevent writes to earlier destinations.
     [IO.File]::WriteAllText($pi, '# Unchanged before validation failure')

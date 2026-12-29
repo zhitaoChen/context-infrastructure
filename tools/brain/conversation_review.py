@@ -5,17 +5,16 @@ from collections import Counter
 from datetime import datetime, timedelta
 import hashlib
 import json
-from pathlib import Path
 import re
 import uuid
 
 try:
-    from . import conversation_daily as daily, history, memory, observer
+    from . import conversation_daily as daily, conversation_privacy as privacy, history, memory
 except ImportError:
     import conversation_daily as daily
+    import conversation_privacy as privacy
     import history
     import memory
-    import observer
 
 # Explicit recurring operational prompts, not arbitrary mentions of schedules.
 # Keep project-specific recurring templates out of public source; load them from
@@ -124,7 +123,7 @@ def automated(row, store=None):
     digest = hashlib.sha256(text.encode('utf-8')).hexdigest()
     if digest in RECURRING_PROMPT_DIGESTS or digest in local_digests:
         return True
-    if text.startswith(observer.AUTOMATED) or text.lower().startswith(daily.agent_history.GENERATED_CLAUDE_PREFIXES):
+    if text.startswith(privacy.AUTOMATED) or text.lower().startswith(daily.agent_history.GENERATED_CLAUDE_PREFIXES):
         return True
     if local_prefixes and text.startswith(local_prefixes) and TIMER.search(text) and STATE.search(text):
         return True

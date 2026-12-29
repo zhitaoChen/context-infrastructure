@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from tools.brain import agent_history, history, memory, observer
+from tools.brain import agent_history, history, memory
 
 
 def stamp(days=1):
@@ -113,15 +113,10 @@ class PiHistoryTests(unittest.TestCase):
         self.assertEqual(agent_history.collect(self.store)["queued"], 0)
         self.assertEqual(len(history.list_pending(self.store)), 2)
 
-    def test_observer_never_sends_pi_raw_text_unattended(self):
+    def test_pi_reference_distillation_records_pi_source(self):
         self.write([user()])
         agent_history.collect(self.store)
-        observer.configure(self.store, confirmed=True)
-        def forbidden(*args):
-            self.fail("Pi text reached the cloud model")
-        result = observer.run(self.store, forbidden)
-        self.assertEqual(result["held_for_review"], 1)
-        ref = history.list_pending(self.store, state="needs_review")[0]
+        ref = history.list_pending(self.store)[0]
         with self.store.connection() as db:
             ref = dict(db.execute("SELECT * FROM history_queue WHERE id=?", (ref["id"],)).fetchone())
         self.assertEqual(history.reference_source(self.store, ref), "pi-session:pi-session")
@@ -191,16 +186,10 @@ class PiHistoryTests(unittest.TestCase):
             agent_history.configure(self.store, ["claude"], 30, confirmed=True, replace=True,
                                     pi_root=self.sessions)
 
-    def test_source_binding_must_refresh_and_injected_user_messages_are_filtered(self):
+    def test_injected_user_messages_are_filtered(self):
         self.write([user(content="<system-reminder>generated content</system-reminder>"),
                     user("image-only", content=[{"type": "image", "data": "private"}])])
         self.assertEqual(agent_history.collect(self.store)["queued"], 0)
-        observer.configure(self.store, confirmed=True)
-        config = json.loads((self.store.local / "observer.json").read_text(encoding="utf-8"))
-        config["history_origins"] = ["unrelated"]
-        memory.atomic_write(self.store.local / "observer.json", json.dumps(config))
-        with self.assertRaisesRegex(ValueError, "source changed"):
-            observer.run(self.store)
 
 
 if __name__ == "__main__":

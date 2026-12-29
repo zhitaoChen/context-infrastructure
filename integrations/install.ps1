@@ -123,3 +123,42 @@ foreach ($plan in $plans) {
     }
     Write-Output "Installed: $($plan.Path)"
 }
+
+# Register the repo's Pi ste-zh skill in Pi's settings.json when installing for pi.
+if ('pi' -in $Tools) {
+    $piDir = if ($nativeHome -and $env:PI_CODING_AGENT_DIR) { $env:PI_CODING_AGENT_DIR } else { Join-Path $UserHome '.pi/agent' }
+    $skillFile = Join-Path $PSScriptRoot 'pi/skills/ste-zh/SKILL.md'
+    if (Test-Path -LiteralPath $skillFile -PathType Leaf) {
+        $skillDir = (Split-Path -Parent (Resolve-Path $skillFile).Path).Replace('\', '/')
+        $settingsPath = Join-Path $piDir 'settings.json'
+        $settingsExists = Test-Path -LiteralPath $settingsPath -PathType Leaf
+        $settings = if ($settingsExists) {
+            $raw = [IO.File]::ReadAllText($settingsPath)
+            if ([string]::IsNullOrWhiteSpace($raw)) { @{} } else { $raw | ConvertFrom-Json -AsHashtable }
+        } else { @{} }
+        $entries = if ($settings.ContainsKey('skills') -and $null -ne $settings['skills']) { @($settings['skills']) } else { @() }
+        $normalized = @($entries | ForEach-Object { ([string]$_).TrimStart('-').Replace('\', '/') })
+        if ($skillDir -notin $normalized) {
+            if ($PSCmdlet.ShouldProcess($settingsPath, 'Register Pi ste-zh skill')) {
+                New-Item -ItemType Directory -Path $piDir -Force | Out-Null
+                if ($settingsExists) {
+                    $backup = $settingsPath + '.personal-brain.' + [guid]::NewGuid().ToString('N') + '.bak'
+                    Copy-Item -LiteralPath $settingsPath -Destination $backup
+                    Write-Output "Backup: $backup"
+                }
+                $settings['skills'] = @($entries + $skillDir)
+                $json = ($settings | ConvertTo-Json -Depth 10) + "`n"
+                $tmp = $settingsPath + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
+                try {
+                    [IO.File]::WriteAllText($tmp, $json, [Text.UTF8Encoding]::new($false))
+                    Move-Item -LiteralPath $tmp -Destination $settingsPath -Force
+                } finally {
+                    if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp }
+                }
+                Write-Output "Registered Pi skill: $settingsPath"
+            }
+        } else {
+            Write-Output "Unchanged Pi skill: $settingsPath"
+        }
+    }
+}

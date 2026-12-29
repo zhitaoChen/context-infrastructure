@@ -52,8 +52,6 @@ Set-Location context-infrastructure
 - **新设备启用**：clone 仓库并运行 `python tools/brain/memory.py status` 后，查看 `pi_loop_schedule.all_registered`；若未注册，在仓库根目录打开 Pi 会话，让 Pi 读取 `periodic_jobs/ai_heartbeat/pi_loop_schedule.json` 并调用 `cron_create` 注册本机持久任务（`.pi-loop.json` 仅存本机状态且被 Git 忽略），再按需完成本机历史授权。
 - 它需要 pi 保持运行，不代表机器关机后仍能执行。
 
-Windows 后台执行器是另一种可选部署，必须单独安装、授权并核验计划任务，见 [`docs/CRONTAB.md`](docs/CRONTAB.md)。不要因仓库含有脚本便声称本机已安装；也不要同时开启两套调度而重复处理。
-
 每台机器分别安装上下文入口、配置本机历史范围与运行器。Git 同步公开规则和脚本，不同步原始历史、认证、私有数据库或本机任务注册状态。运行健康用 `python tools/brain/memory.py status` 和实际调度器检查，不能只看 Git Log 推断任务成功。
 
 ## 目录结构
@@ -62,11 +60,9 @@ Windows 后台执行器是另一种可选部署，必须单独安装、授权并
 context-infrastructure/
 ├── AGENTS.md                    # 根路由表（AI 每次 session 的起点）
 ├── setup_guide.md               # 配置指引
-├── .env.example                 # 环境变量模板
 │
-├── docs/
-│   ├── CRONTAB.md               # pi / Copilot 可选后台记忆计划
-│   └── SKILL_ECOSYSTEM.md       # 可单独安装的 public skill repo 目录
+│   ├── CRONTAB.md               # Pi 会话内维护与调度说明
+│   └── SKILL_ECOSYSTEM.md       # 外部 public skill repo 安装协议与常用工具
 │
 ├── rules/
 │   ├── SOUL.md                  # AI 的身份和行为基调（模板）
@@ -88,19 +84,14 @@ context-infrastructure/
 ├── periodic_jobs/
 │   └── ai_heartbeat/
 │       ├── pi_loop_schedule.json # Pi 会话内每日维护定时任务声明式清单
-│       ├── install.ps1          # 可选 Copilot Windows 任务安装器
-│       ├── install_pi.ps1       # 可选 pi Windows 任务安装器
-│       ├── run.ps1              # Copilot 非交互执行入口
-│       ├── prompts/             # 分类、综合、发布及会话维护规约
-│       ├── docs/                # 记忆系统设计与 SOP
-│       └── archive/             # OpenCode legacy 与外部 jobs
+│       └── prompts/             # 分类、综合与会话维护规约
 │
 ├── tools/
-│   ├── brain/                   # 事务记忆 CLI 和测试
-│   └── archive/                  # 未启用的外部集成
+│   └── brain/                   # 事务记忆 CLI 和测试
 │
-├── integrations/install.ps1     # 多工具用户级会话入口安装器
+├── integrations/install.ps1     # 多工具用户级会话入口与 Pi ste-zh 安装器
 ├── integrations/copilot/        # Copilot 可选原生 skill
+├── integrations/pi/             # Pi ste-zh 原生 skill
 └── adhoc_jobs/                  # 按需任务存放目录
 ```
 
@@ -115,7 +106,7 @@ context-infrastructure/
 
 **当前 active 层**：[`rules/SOUL.md`](rules/SOUL.md)、[`rules/USER.md`](rules/USER.md)、
 [`rules/COMMUNICATION.md`](rules/COMMUNICATION.md) 和两个索引组成常驻入口。具体 skills
-与 axioms 按任务 lazy load。运行器、历史授权和公开发布是独立配置：pi 会话内维护使用当前模型；可选 Windows 后台运行器另行配置。自动生成的观察与草稿仍是待核验数据，经过有上下文的比较和隐私审查后，才合并为正式方法并按现有授权发布。不相关能力保存在 archive，不参与默认加载。
+与 axioms 按任务 lazy load。运行器、历史授权和公开发布是独立配置：pi 会话内维护使用当前模型。自动生成的观察与草稿仍是待核验数据，经过有上下文的比较和隐私审查后，才合并为正式方法并按现有授权发布。
 
 **不可复用层**：公理的具体内容、skill 背后的具体经验。理解它们的结构和形成方式，然后从你自己的数据中积累。
 

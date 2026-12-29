@@ -19,6 +19,6 @@
   - 审阅决议记录：`python tools/brain/memory.py resolve-review --id '<review-id>' --decision applied|dismissed --note '<依据>' --confirmed`
 - **隐私与发布**：SQLite 数据库、视图、审阅稿、日志与本机分流规则留在 Git 忽略的 `contexts/memory/.local/`。非敏感公开整理产物经测试与隐私核对后直接 commit/push（每次 push 前先 fetch）。
 
-## 历史兼容方案（本机已停用）
+## 历史兼容说明
 
-仓库仍保留 Windows Task Scheduler 后台脚本（`periodic_jobs/ai_heartbeat/install_pi.ps1`、`install.ps1`、`run.ps1`）供无常驻 Pi 会话的机器按需启用，但**不要与 Pi 会话内任务同时启用**，避免重复处理。旧 OpenCode 归档留在 `periodic_jobs/ai_heartbeat/archive/`，不参与默认运行。
+本仓库已退役 Windows Task Scheduler 后台脚本（Copilot `run.ps1` 与 headless Pi `pi_schedule.py`）以及旧 OpenCode 归档；统一通过 Pi 会话内持久任务执行维护，如需回溯旧实现可直接查 Git 历史。

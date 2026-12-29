@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from tools.brain import agent_history, history, memory, observer
+from tools.brain import agent_history, history, memory
 
 
 def stamp():
@@ -74,22 +74,6 @@ class AgentHistoryTests(unittest.TestCase):
                 self.assertNotIn(b"CODEX_PRIVATE_SENTINEL", content)
                 self.assertNotIn(b"ASSISTANT_SENTINEL", content)
 
-    def test_observer_holds_local_sources_for_interactive_review(self):
-        self.write_claude()
-        self.write_codex()
-        agent_history.collect(self.store)
-        observer.configure(self.store, confirmed=True)
-
-        def model(*args):
-            self.fail("Local agent history reached the unattended model")
-
-        result = observer.run(self.store, model)
-        self.assertEqual(result["model_inputs"], 0)
-        self.assertEqual(result["held_for_review"], 2)
-        self.assertEqual(len(history.list_pending(
-            self.store, state="needs_review"
-        )), 2)
-
     def test_generated_claude_user_events_are_not_collected(self):
         self.write_claude("<local-command-stdout>workflow output</local-command-stdout>")
         self.assertEqual(agent_history.collect(self.store)["queued"], 0)
@@ -136,11 +120,9 @@ class AgentHistoryTests(unittest.TestCase):
         memory.atomic_write(self.store.local / "agent_history.json", json.dumps(config))
         self.assertEqual(agent_history.collect(self.store)["sources"], {"gemini": 1, "pi": 1})
         self.assertEqual(agent_history.collect(self.store)["queued"], 0)
-        observer.configure(self.store, confirmed=True)
-        result = observer.run(self.store, lambda *args: self.fail("Protected source sent to model"))
-        self.assertEqual(result["held_for_review"], 2)
         with self.store.connection() as db:
             refs = [dict(row) for row in db.execute("SELECT * FROM history_queue")]
+        self.assertEqual(len(refs), 2)
         for ref in refs:
             self.assertIsNotNone(history.get_turn(self.store, ref))
         for path in self.store.local.rglob("*"):

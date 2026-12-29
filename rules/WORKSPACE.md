@@ -26,11 +26,7 @@ OneDrive 仅存放获准同步的非敏感产出文件，不放源码、凭据�
 
 ## Inactive
 
-- 暂不使用的 skills：`rules/skills/archive/`
-- 暂不使用的外部集成：`tools/archive/`
-- 旧 OpenCode heartbeat 与外部定时任务：`periodic_jobs/ai_heartbeat/archive/`
-
-Inactive 内容不参与默认搜索和 lazy loading。
+- 全部旧归档目录（`tools/archive/`、`rules/skills/archive/`、`periodic_jobs/ai_heartbeat/archive/`）已退役，历史内容可通过 Git 历史回溯。
 
 ## 多机 Git 同步
 

@@ -28,7 +28,7 @@
 - 所有参考文件中的工具名、平台命令、模型路由以当前运行时为准。不要调用旧 OpenCode
   agent 名、Unix-only 命令或不存在的工具；不因参考文件声称某模型零留存就外发数据。
 - 战略、架构、验证、长期记忆或用户认知相关任务，先读 `rules/axioms/INDEX.md`，再按触发词读取相关 axiom。
-- `archive/`、`rules/skills/archive/`、`tools/archive/` 和 `periodic_jobs/ai_heartbeat/archive/` 默认不搜索、不加载；只有用户明确要求恢复旧能力时才读取。
+- `archive/` 默认不搜索、不加载；历史归档内容以 Git 历史回溯。
 - 目标项目有自己的 `AGENTS.md` 或 `.github/copilot-instructions.md` 时，两者同时生效；目标项目规则负责代码与工程约束，本仓库负责跨项目偏好和方法论。
 
 ## 文件路由

@@ -6,13 +6,12 @@ import json
 import uuid
 
 try:
-    from . import agent_history, conversation_privacy as privacy, history, memory, observer
+    from . import agent_history, conversation_privacy as privacy, history, memory
 except ImportError:
     import agent_history
     import conversation_privacy as privacy
     import history
     import memory
-    import observer
 
 
 def configure(store, confirmed=False):
@@ -82,7 +81,7 @@ def scan(config):
 
 def excerpts(row):
     user = row["user_message"].strip()
-    if user.startswith(observer.AUTOMATED) or user.lower().startswith(agent_history.GENERATED_CLAUDE_PREFIXES):
+    if user.startswith(privacy.AUTOMATED) or user.lower().startswith(agent_history.GENERATED_CLAUDE_PREFIXES):
         return []
     messages = [("user", user), ("assistant", row.get("assistant_response") or "")]
     result = []
@@ -128,15 +127,15 @@ def validate_output(payload, batch):
             for observation in item["observations"]:
                 memory.exact_keys(observation, ["observation", "evidence", "non_sensitive", "durable"])
                 memory.prepare_record(dict(observation, source="validation"))
-                if not (observer.unsafe_text(observation["observation"])
-                        or observer.unsafe_text(observation["evidence"])):
+                if not (privacy.unsafe_text(observation["observation"])
+                        or privacy.unsafe_text(observation["evidence"])):
                     kept.append(observation)
             if item["observations"] and not kept:
                 item = dict(item, decision="dismiss", observations=[], reason="sensitive")
             elif kept:
                 item = dict(item, observations=kept)
         safe.append(item)
-    return observer.validate_decisions({"decisions": safe}, batch)
+    return privacy.validate_decisions({"decisions": safe}, batch)
 
 
 def run(store, model):
