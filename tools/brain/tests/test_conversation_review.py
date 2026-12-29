@@ -80,6 +80,21 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual([item['id'] for item in page], ['2', '1'])
         self.assertEqual([item['signal_tier'] for item in page], ['high', 'shadow_low'])
 
+    def test_local_triage_rules_extend_high_signal_terms(self):
+        (self.store.local / 'triage_rules.json').write_text(
+            json.dumps({
+                'high_signal_query_terms': ['按这个口径固化'],
+                'high_signal_reply_terms': ['并发写冲突'],
+            }, ensure_ascii=False),
+            encoding='utf-8',
+        )
+        r1 = row('1', question='后续都按这个口径固化吧', answer='明白')
+        r2 = row('2', question='再跑一下', answer='已定位并发写冲突并修复')
+        r3 = row('3', question='普通改个颜色', answer='已修改')
+        self.assertEqual(review.signal_tier(r1, self.store), 'high')
+        self.assertEqual(review.signal_tier(r2, self.store), 'high')
+        self.assertEqual(review.signal_tier(r3, self.store), 'shadow_low')
+
     def test_recurring_fingerprint_matches_only_exact_prompt(self):
         import hashlib
         from unittest.mock import patch

@@ -83,20 +83,22 @@ RECURRING_PROMPT_DIGESTS = frozenset({
 
 def load_local_triage_rules(store=None):
     if store is None:
-        return set(), ()
+        return set(), (), (), ()
     path = store.local / 'triage_rules.json'
     if not path.is_file():
-        return set(), ()
+        return set(), (), (), ()
     try:
         data = json.loads(path.read_text(encoding='utf-8'))
     except (OSError, ValueError):
-        return set(), ()
+        return set(), (), (), ()
     digests = {d for d in data.get('recurring_prompt_digests', []) if isinstance(d, str)}
     prefixes = tuple(p for p in data.get('operational_prefixes', []) if isinstance(p, str) and p)
-    return digests, prefixes
+    high_q = tuple(p for p in data.get('high_signal_query_terms', []) if isinstance(p, str) and p)
+    high_a = tuple(p for p in data.get('high_signal_reply_terms', []) if isinstance(p, str) and p)
+    return digests, prefixes, high_q, high_a
 
 
-def signal_tier(row):
+def signal_tier(row, store=None):
     """Classify a real turn into 'high' or 'shadow_low' for Plan B shadow prioritization.
 
     Shadow mode never auto-dismisses turns; it only orders high-signal turns first and
@@ -106,16 +108,19 @@ def signal_tier(row):
     a = (row.get('assistant_response') or '').strip()
     if not a and row.get('messages'):
         a = '\n'.join(m.get('text', '') for m in row['messages'] if m.get('role') == 'assistant')
-    if LOW_SIGNAL_SHORT.match(q) and not HIGH_SIGNAL_REPLY.search(a):
+    _, _, local_high_q, local_high_a = load_local_triage_rules(store)
+    hit_reply = bool(HIGH_SIGNAL_REPLY.search(a) or any(term in a for term in local_high_a))
+    if LOW_SIGNAL_SHORT.match(q) and not hit_reply:
         return 'shadow_low'
-    if HIGH_SIGNAL_QUERY.search(q) or HIGH_SIGNAL_REPLY.search(a):
+    hit_query = bool(HIGH_SIGNAL_QUERY.search(q) or any(term in q for term in local_high_q))
+    if hit_query or hit_reply:
         return 'high'
     return 'shadow_low'
 
 
 def automated(row, store=None):
     text = row['user_message'].strip()
-    local_digests, local_prefixes = load_local_triage_rules(store)
+    local_digests, local_prefixes, _, _ = load_local_triage_rules(store)
     digest = hashlib.sha256(text.encode('utf-8')).hexdigest()
     if digest in RECURRING_PROMPT_DIGESTS or digest in local_digests:
         return True
@@ -188,7 +193,7 @@ def prepare(store, days=21, target_date=None):
                 result['automated_excluded' if reason == 'out_of_scope' else 'exact_duplicates_excluded'] += 1
             remaining = {r['id']: r['state'] for r in db.execute('SELECT id,state FROM history_queue')}
         items = [r for r in seen.values() if remaining[r['id']] == 'pending']
-        tiers = {r['id']: signal_tier(r) for r in items}
+        tiers = {r['id']: signal_tier(r, store) for r in items}
         # Plan B shadow ordering: high-signal turns first, preserve chronological order within each tier.
         items.sort(key=lambda r: (0 if tiers[r['id']] == 'high' else 1, r['turn_time'], r['id']))
         shadow_counts = Counter(tiers.values())
@@ -225,7 +230,7 @@ def show(store, offset=0, limit=20):
             raise ValueError('Source changed; prepare a new manifest')
         row = lookup[key]
         result.append({'id': key, 'day': history.utc_time(row['turn_time']).astimezone(memory.CST).date().isoformat(),
-                       'signal_tier': manifest.get('tiers', {}).get(key, signal_tier(row)),
+                       'signal_tier': manifest.get('tiers', {}).get(key, signal_tier(row, store)),
                        'messages': row['messages']})
     return result
 
