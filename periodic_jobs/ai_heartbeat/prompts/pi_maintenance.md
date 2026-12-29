@@ -11,12 +11,12 @@
 5. 北京时间周日，在 daily 后执行 weekly；其他日期若最近应执行的周日之后没有 weekly 成功或正常跳过记录，也补跑。检查 runs，而非仅检查调度 lastFiredAt。读取 weekly_reflector.md，使用 weekly_rows/weekly_proposals/run_worker，由当前 pi 综合已接受的非敏感证据。证据不足返回空提案，不凑技能或公理。每周输入ID和处理进度由事务接口记录，不手改。
 6. 检查所有遗留待审提案及本轮新草稿，逐项比较既有规则，核验可公开性与适用性。重复内容合并，工具细节留在工具层；记录每项落地文件、已有等效规则或具体证据缺口。不能停在生成草稿后就宣称维护完成，也不生成按日公开总结来替代知识归位。用户已持续授权本仓库安全整理产物完成后直接应用、提交并推送，无需逐次询问。只对敏感性不确定、权限扩大或实质性新决策停止并明确提问；不自动改变安全边界。应用完成再调用 resolve-review --decision applied --confirmed，不能用标记代替实际修改。
 7. 本轮可公开产物做必要验证后，以明确文件列表 commit；每次 push（包括失败重试）前再次 fetch，检查是否有新的远端更新，快进或在原分支正常merge远端更新，恢复本地改动并重新验证；只有无法确定的语义冲突才保留现场并报告，不盲目推送。然后 push origin/main；不使用 git add . 或 -A，不夹带原有/并发修改、未知未推送提交，不强推、不自动变基。私有 .local、原始历史、凭据、本机 .pi-loop.json 及锁文件排除。无公开变更不空提交。推送失败明确保留本地提交，不能声称同步成功。
-8. 周日周综合及推送/同步流程完成后（包括非周日补跑缺失周综合时），向当前 Pi `agent-network` 中所有**本机在线 peers**发送一次周度知识更新通告（**无论本周是否有公开规则/skill 更新均发送**；排除带 `<pc>:` 前缀的跨机/远程 peers，不打扰其他设备）：
-   - 先调用 `list_peers()` 核对在线 peers，过滤掉带 `<pc>:` 远程主机前缀的地址，仅保留本机在线 peers；若无其他本机在线 peer，记录“无本机在线 peer，跳过通告”即可。
-   - 若有本机在线 peer，汇总自上次周通告（记录在 `contexts/memory/.local/weekly_broadcast_state.json` 的 `last_broadcast_commit`；首次回溯近 7 天 `git log --since='7 days ago' -- rules/ docs/ integrations/`）以来的公开规则变更：
-     - **有更新时**：列出实际变更的 `rules/skills/`、`rules/axioms/`、`rules/COMMUNICATION.md`、`rules/USER.md` 等文件与一句话要点，并附当前 `origin/main` 短哈希，提示其他本机会话执行 `/reload` 或重读相关 skill 获取最新规则。
-     - **无更新时**：明确告知“本周日知识维护已完成，本周无新增公开规则/skill 变更”及当前 `origin/main` 短哈希，便于各本机会话确认同步基线。
-   - 仅向筛选后的本机在线 peers 发送（逐个或以本机地址列表调用 `agent_send`，不使用会波及跨机节点的 `to: 'broadcast'`）；正文仅包含非敏感公开规则摘要与同步提示，禁止携带对话原文、私有路径或 `.local` 细节。发送后将本次 `week_date`、`last_broadcast_commit`、`peer_count` 与 `has_updates` 写入 `contexts/memory/.local/weekly_broadcast_state.json`，避免同日重试重复发送。
+8. 周日周综合及推送/同步流程完成后（包括非周日补跑缺失周综合时），向当前 Pi `agent-network` 中所有在线 peers（含跨机/远程 peers）广播一次周度知识更新通告（**无论本周是否有公开规则/skill 更新均广播**）：
+   - 先调用 `list_peers()` 核对在线 peers；若无其他在线 peer，记录“无在线 peer，跳过广播”即可。
+   - 若有在线 peer，汇总自上次周广播（记录在 `contexts/memory/.local/weekly_broadcast_state.json` 的 `last_broadcast_commit`；首次回溯近 7 天 `git log --since='7 days ago' -- rules/ docs/ integrations/`）以来的公开规则变更：
+     - **有更新时**：列出实际变更的 `rules/skills/`、`rules/axioms/`、`rules/COMMUNICATION.md`、`rules/USER.md` 等文件与一句话要点，并附当前 `origin/main` 短哈希，提示其他会话执行 `git pull`（若在不同设备）或 `/reload` / 重读相关 skill 获取最新规则。
+     - **无更新时**：明确告知“本周日知识维护已完成，本周无新增公开规则/skill 变更”及当前 `origin/main` 短哈希，便于各会话确认同步基线。
+   - 通过 `agent_send({to: 'broadcast', body: ...})` 广播给全体在线 peers，正文仅包含非敏感公开规则摘要与同步提示，禁止携带对话原文、私有路径或 `.local` 细节。发送后将本次 `week_date`、`last_broadcast_commit`、`peer_count` 与 `has_updates` 写入 `contexts/memory/.local/weekly_broadcast_state.json`，避免同日重试重复广播。
 
 完成本轮后清理待办列表中已完成、明确取消或确认过时的事项；未解决阻塞和仍有效任务必须保留。清理待办不是删除源码、报告、历史证据或停用定时任务的授权。
 

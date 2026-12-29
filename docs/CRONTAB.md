@@ -3,7 +3,7 @@
 ## 当前选择：Pi 会话内维护
 
 本机已改用单一持久会话任务，每天北京时间23:00触发；周日同一流程先日整理、再周综合，
-并在完成后向当前 Pi `agent-network` 所有本机在线 peers 发送周度更新通告（排除跨机远程 peer，无论本周有无公开规则/skill 变更均发送）；
+并在完成后向当前 Pi `agent-network` 所有在线 peers 广播周度更新通告（无论本周有无公开规则/skill 变更均广播）；
 缺少到期周记录时补跑。
 跨设备持久化的任务声明见 `periodic_jobs/ai_heartbeat/pi_loop_schedule.json`，
 执行规约见 `periodic_jobs/ai_heartbeat/prompts/pi_maintenance.md`。

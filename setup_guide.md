@@ -66,7 +66,7 @@ VS Code 行内补全不采用这些聊天指令。pi 自定义 agent directory �
 python <brain-root>\tools\brain\memory.py status
 ```
 
-本仓库的 Pi 会话内每日维护任务已持久化定义为 [`periodic_jobs/ai_heartbeat/pi_loop_schedule.json`](periodic_jobs/ai_heartbeat/pi_loop_schedule.json)（每天北京时间 `23:00`，周日串行执行周综合并向所有本机在线 Pi peers 发送更新状态，排除跨机远程 peer）。在新设备上启用步骤：
+本仓库的 Pi 会话内每日维护任务已持久化定义为 [`periodic_jobs/ai_heartbeat/pi_loop_schedule.json`](periodic_jobs/ai_heartbeat/pi_loop_schedule.json)（每天北京时间 `23:00`，周日串行执行周综合并向所有在线 Pi peers 广播更新状态）。在新设备上启用步骤：
 1. 在仓库根目录运行 `python tools/brain/memory.py status`，检查 `pi_loop_schedule.all_registered`（确认 `.pi-loop.config.json` 中 `recurringMaxAgeMs` 为 `0`）。
 2. 如需开启本机历史提炼，先确认并运行 `python tools/brain/conversation_daily.py configure --confirmed`。
 3. 在仓库根目录打开 Pi 会话，读取 `periodic_jobs/ai_heartbeat/pi_loop_schedule.json`，按其中字段调用 `cron_create` 注册本机持久任务（注册状态落在被 Git 忽略的 `.pi-loop.json`，不影响其他设备）。
