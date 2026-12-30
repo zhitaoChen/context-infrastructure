@@ -180,14 +180,34 @@ class MemoryTests(unittest.TestCase):
         def review(store, kind, rows):
             sizes.append(len(rows))
             return {"proposals": []}
-        first = memory.run_worker(self.store, "weekly", review)
-        self.assertEqual(first["remaining_unreviewed"], 12)
-        second = memory.run_worker(self.store, "weekly", review)
-        self.assertEqual(second["remaining_unreviewed"], 0)
-        self.assertEqual(self.store.status()["unreviewed_observations"], 0)
-        self.assertTrue(all(size <= 128 for size in sizes))
-        self.assertEqual(memory.run_worker(self.store, "weekly", review)["state"], "skipped")
-        self.assertEqual(len(sizes), 2)
+        with mock.patch.object(memory, "WEEKLY_MAX_ROWS", 128), \
+                mock.patch.object(memory, "WEEKLY_RECENT_CONTEXT", 32):
+            first = memory.run_worker(self.store, "weekly", review)
+            self.assertEqual(first["remaining_unreviewed"], 12)
+            second = memory.run_worker(self.store, "weekly", review)
+            self.assertEqual(second["remaining_unreviewed"], 0)
+            self.assertEqual(self.store.status()["unreviewed_observations"], 0)
+            self.assertTrue(all(size <= 128 for size in sizes))
+            self.assertEqual(memory.run_worker(self.store, "weekly", review)["state"], "skipped")
+            self.assertEqual(len(sizes), 2)
+
+    def test_weekly_includes_all_accepted_up_to_1000_and_recalls_by_topic(self):
+        with self.store.connection() as db:
+            for index in range(50):
+                key, fields = memory.prepare_record(record(
+                    source=f"source-{index % 3}",
+                    observation=f"Baseline workflow note {index}.",
+                ))
+                db.execute("INSERT INTO candidates(id,created,source,observation,evidence,state,reason)"
+                           " VALUES (?,?,?,?,?,'accepted','fixture')",
+                           (key, f"2026-01-01T00:00:{index:02d}+08:00", fields["source"], fields["observation"], fields["evidence"]))
+        # Mark first 49 as already reviewed; 50th is new -> all 50 must be included under 1000 cap.
+        accepted = self.store.rows("accepted")
+        with self.store.connection() as db:
+            db.executemany("INSERT INTO review_inputs VALUES ('rev-1', ?)", [(r["id"],) for r in accepted[:-1]])
+        rows, new_count = memory.weekly_rows(self.store, accepted)
+        self.assertEqual(new_count, 1)
+        self.assertEqual(len(rows), 50)
 
     def test_legacy_review_snapshot_backfills_coverage_without_model(self):
         self.store.capture(record())

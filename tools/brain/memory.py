@@ -18,6 +18,8 @@ import uuid
 ROOT = Path(__file__).resolve().parents[2]
 CST = timezone(timedelta(hours=8))
 MAX_BATCH = 32
+WEEKLY_MAX_ROWS = 1000
+WEEKLY_RECENT_CONTEXT = 256
 SECRET = re.compile(
     r"(?:gh[pousr]_[A-Za-z0-9_]{16,}|github_pat_[A-Za-z0-9_]+|"
     r"sk-[A-Za-z0-9_-]{16,}|-----BEGIN .*PRIVATE KEY-----|"
@@ -505,14 +507,50 @@ def call_copilot(store, kind, rows):
     return parse_copilot_output(stdout)
 
 
-def weekly_rows(store, accepted):
+def _topic_terms(row):
+    text = f"{row.get('observation', '')} {row.get('evidence', '')}".lower()
+    words = set(re.findall(r"[a-z0-9_]{3,}", text))
+    cjk = re.findall(r"[\u4e00-\u9fff]{2,}", text)
+    for run in cjk:
+        for i in range(len(run) - 1):
+            words.add(run[i:i + 2])
+    return words
+
+
+def weekly_rows(store, accepted, max_rows=None):
+    if max_rows is None:
+        max_rows = WEEKLY_MAX_ROWS
     with store.connection() as db:
         covered = {r[0] for r in db.execute("SELECT DISTINCT candidate_id FROM review_inputs")}
     new = [row for row in accepted if row["id"] not in covered]
     if not new:
         return [], 0
-    context = [row for row in reversed(accepted) if row["id"] in covered][:32]
-    selected = new[:128 - len(context)] + context
+    if len(accepted) <= max_rows:
+        selected = list(accepted)
+    else:
+        prior = [row for row in accepted if row["id"] in covered]
+        budget = max(max_rows - len(new), 0)
+        if budget == 0:
+            selected = new[:max_rows]
+        else:
+            new_terms = set().union(*(_topic_terms(r) for r in new)) if new else set()
+            recent_cap = min(WEEKLY_RECENT_CONTEXT, budget)
+            recent = list(reversed(prior))[:recent_cap]
+            picked = {r["id"] for r in recent}
+            remain = budget - len(recent)
+            if remain > 0 and new_terms:
+                scored = [
+                    (len(_topic_terms(r) & new_terms), r["created"], r)
+                    for r in prior if r["id"] not in picked
+                ]
+                scored.sort(key=lambda x: (-x[0], x[1]))
+                matched = [r for score, _, r in scored if score > 0][:remain]
+                picked.update(r["id"] for r in matched)
+                recent.extend(matched)
+                remain = budget - len(recent)
+            if remain > 0:
+                recent.extend([r for r in reversed(prior) if r["id"] not in picked][:remain])
+            selected = new[:max_rows - len(recent)] + recent
     if len({row["source"] for row in selected}) == 1:
         alternative = next((row for row in accepted if row["source"] != selected[0]["source"]), None)
         if alternative is not None:

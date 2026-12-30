@@ -95,6 +95,19 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(review.signal_tier(r2, self.store), 'high')
         self.assertEqual(review.signal_tier(r3, self.store), 'shadow_low')
 
+    def test_session_grouped_show_includes_recent_prior_context(self):
+        prior = row('1', question='先把 20 个视频转成文字稿', answer='已转写并建立检查点', session='sess-a', date='2026-11-07')
+        t1 = row('2', question='按批精读并去重', answer='已完成第 1 批精读', session='sess-a', date='2026-11-09')
+        t2 = row('3', question='不对，总结要分成细节层和总结层', answer='已按双层结构重写', session='sess-a', date='2026-11-09')
+        other = row('4', question='好的', answer='完成', session='sess-b', date='2026-11-09')
+        self.rows = [prior, t1, t2, other]
+        review.prepare(self.store, 1, '2026-11-09')
+        grouped = review.show(self.store, 0, 10, group_by='session', context_days=3)
+        self.assertEqual([g['session_id'] for g in grouped], ['sess-a', 'sess-b'])
+        self.assertEqual([t['id'] for t in grouped[0]['turns']], ['2', '3'])
+        self.assertEqual([p['id'] for p in grouped[0]['prior_context']], ['1'])
+        self.assertEqual(grouped[1]['prior_context'], [])
+
     def test_recurring_fingerprint_matches_only_exact_prompt(self):
         import hashlib
         from unittest.mock import patch

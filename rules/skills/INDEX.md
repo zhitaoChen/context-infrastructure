@@ -6,7 +6,7 @@
 - Copilot：`personal-brain`（`integrations/copilot/skills/personal-brain/SKILL.md`）
 - Pi：`ste-zh`（`integrations/pi/skills/ste-zh/SKILL.md`，对应 `rules/COMMUNICATION.md` 的汇报规范）
 
-本页其余 Markdown 为按需参考工作流，按任务域分为四类（共 13 份）。
+本页其余 Markdown 为按需参考工作流，按任务域分为四类（共 14 份）。
 
 ## 1. 工程与执行 (`engineering/`)
 
@@ -37,6 +37,7 @@
 | 场景 | 参考文件 |
 |---|---|
 | 深度调研、独立交叉核验、证据缺口与有界检索 | [深度调研](./research_writing/deep_research_survey.md) |
+| 长视频/录音/课程字幕批量转写、检查点精读与双层笔记综合 | [音视频与大语料综合](./research_writing/media_corpus_synthesis.md) |
 | 报告、观点、调研结论、复盘、超过两段的 Markdown | [证据加权写作](./research_writing/evidence_weighted_writing.md) |
 | 最新政策/数字/事实时效性验证 | [时间敏感信息验证](./research_writing/temporal_info_verification.md) |
 | 经验沉淀、知识迭代 | [知识飞轮](./research_writing/knowledge_flywheel.md) |

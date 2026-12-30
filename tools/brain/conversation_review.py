@@ -215,23 +215,83 @@ def prepare(store, days=21, target_date=None):
                 'coverage': coverage, 'days': dict(sorted(by_day.items())), **result}
 
 
-def show(store, offset=0, limit=20):
+def show(store, offset=0, limit=20, group_by='signal', context_days=3):
     if offset < 0 or not 1 <= limit <= 50:
         raise ValueError('Invalid page')
+    if group_by not in ('signal', 'session'):
+        raise ValueError('group_by must be signal or session')
+    if type(context_days) is not int or not 0 <= context_days <= 30:
+        raise ValueError('context_days must be between 0 and 30')
     manifest = json.loads((store.local / 'session_review_manifest.json').read_text())
     config = daily.load_config(store)
     if not config or not config['enabled']:
         raise ValueError('Conversation authorization disabled')
-    lookup = {r['id']: r for r in daily.snapshot(config)[0]}
-    result = []
-    for key in manifest['ids'][offset:offset + limit]:
+    all_rows = daily.snapshot(config)[0]
+    lookup = {r['id']: r for r in all_rows}
+    if group_by == 'signal':
+        result = []
+        for key in manifest['ids'][offset:offset + limit]:
+            if key not in lookup:
+                raise ValueError('Source changed; prepare a new manifest')
+            row = lookup[key]
+            result.append({'id': key, 'day': history.utc_time(row['turn_time']).astimezone(memory.CST).date().isoformat(),
+                           'signal_tier': manifest.get('tiers', {}).get(key, signal_tier(row, store)),
+                           'messages': row['messages']})
+        return result
+
+    # Session-grouped multi-turn workflow view with prior context turns from the last N days.
+    pending_ids = set(manifest['ids'])
+    for key in manifest['ids']:
         if key not in lookup:
             raise ValueError('Source changed; prepare a new manifest')
+    by_session = {}
+    for key in manifest['ids']:
         row = lookup[key]
-        result.append({'id': key, 'day': history.utc_time(row['turn_time']).astimezone(memory.CST).date().isoformat(),
-                       'signal_tier': manifest.get('tiers', {}).get(key, signal_tier(row, store)),
-                       'messages': row['messages']})
-    return result
+        skey = (row['source'], row['session_id'])
+        by_session.setdefault(skey, []).append(row)
+
+    target_date = datetime.fromisoformat(manifest['target_date']).date()
+    ctx_since = target_date - timedelta(days=context_days)
+    prior_by_session = {}
+    if context_days > 0:
+        for row in all_rows:
+            skey = (row['source'], row['session_id'])
+            if skey not in by_session or row['id'] in pending_ids:
+                continue
+            rday = history.utc_time(row['turn_time']).astimezone(memory.CST).date()
+            if ctx_since <= rday <= target_date and not automated(row, store) and row.get('messages'):
+                prior_by_session.setdefault(skey, []).append(row)
+
+    tiers = manifest.get('tiers', {})
+    groups = []
+    for skey, pending_rows in by_session.items():
+        pending_rows.sort(key=lambda r: (r['turn_time'], r['id']))
+        high_count = sum(tiers.get(r['id'], signal_tier(r, store)) == 'high' for r in pending_rows)
+        first_time = pending_rows[0]['turn_time']
+        prior_rows = sorted(prior_by_session.get(skey, []), key=lambda r: (r['turn_time'], r['id']))
+        # Cap prior context per session to the most recent 6 turns before the earliest pending turn.
+        prior_rows = [r for r in prior_rows if r['turn_time'] <= pending_rows[-1]['turn_time']][-6:]
+        groups.append({
+            'source': skey[0],
+            'session_id': skey[1],
+            'high_count': high_count,
+            'pending_count': len(pending_rows),
+            'first_turn_time': first_time,
+            'prior_context': [{
+                'id': r['id'],
+                'day': history.utc_time(r['turn_time']).astimezone(memory.CST).date().isoformat(),
+                'messages': r['messages'],
+            } for r in prior_rows],
+            'turns': [{
+                'id': r['id'],
+                'day': history.utc_time(r['turn_time']).astimezone(memory.CST).date().isoformat(),
+                'signal_tier': tiers.get(r['id'], signal_tier(r, store)),
+                'messages': r['messages'],
+            } for r in pending_rows],
+        })
+    # Order sessions with high-signal turns first, then multi-turn sessions, then chronological.
+    groups.sort(key=lambda g: (0 if g['high_count'] > 0 else 1, -g['pending_count'], g['first_turn_time']))
+    return groups[offset:offset + limit]
 
 
 def commit(store, payload):
@@ -282,12 +342,14 @@ def main():
     parser.add_argument('--date', help='Pinned Beijing target date YYYY-MM-DD')
     parser.add_argument('--offset', type=int, default=0)
     parser.add_argument('--limit', type=int, default=20)
+    parser.add_argument('--group-by', choices=('signal', 'session'), default='signal')
+    parser.add_argument('--context-days', type=int, default=3)
     args = parser.parse_args()
     store = memory.Store(memory.ROOT)
     if args.command == 'prepare':
         result = prepare(store, args.days, args.date)
     elif args.command == 'show':
-        result = show(store, args.offset, args.limit)
+        result = show(store, args.offset, args.limit, group_by=args.group_by, context_days=args.context_days)
     else:
         import sys
         result = commit(store, json.load(sys.stdin))
