@@ -292,12 +292,17 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(len(self.store.rows("pending")), 1)
         self.assertEqual(self.store.status()["recent_runs"][0]["state"], "failed")
 
-    def test_pi_loop_schedule_status_reports_missing_and_registered(self):
+    def test_pi_loop_schedule_status_reports_missing_drifted_and_in_sync(self):
         spec_dir = self.root / "periodic_jobs" / "ai_heartbeat"
         spec_dir.mkdir(parents=True, exist_ok=True)
         (spec_dir / "pi_loop_schedule.json").write_text(json.dumps({
             "version": 1,
-            "tasks": [{"id": "daily-knowledge-maintenance", "cron": "0 23 * * *", "label": "Daily"}],
+            "tasks": [{
+                "id": "daily-knowledge-maintenance",
+                "cron": "0 23 * * *",
+                "label": "Daily v2",
+                "prompt": "Run latest maintenance spec.",
+            }],
         }), encoding="utf-8")
         (self.root / ".pi-loop.config.json").write_text(
             json.dumps({"recurringMaxAgeMs": 0}), encoding="utf-8"
@@ -307,16 +312,45 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(missing["defined_count"], 1)
         self.assertEqual(missing["registered_count"], 0)
         self.assertFalse(missing["all_registered"])
+        self.assertFalse(missing["in_sync"])
         self.assertEqual(len(missing["missing_tasks"]), 1)
+        self.assertEqual(missing["drifted_tasks"], [])
         self.assertEqual(missing["recurring_max_age_ms"], 0)
 
         (self.root / ".pi-loop.json").write_text(json.dumps({
-            "tasks": [{"id": "abc", "cron": "0 23 * * *", "recurring": True, "durable": True}]
+            "tasks": [{
+                "id": "old123",
+                "cron": "0 23 * * *",
+                "label": "Daily v1",
+                "prompt": "Old maintenance prompt.",
+                "recurring": True,
+                "durable": True,
+            }]
         }), encoding="utf-8")
-        registered = self.store.status()["pi_loop_schedule"]
-        self.assertTrue(registered["all_registered"])
-        self.assertEqual(registered["missing_tasks"], [])
-        self.assertEqual(registered["registered_count"], 1)
+        drifted = self.store.status()["pi_loop_schedule"]
+        self.assertTrue(drifted["all_registered"])
+        self.assertFalse(drifted["in_sync"])
+        self.assertEqual(drifted["missing_tasks"], [])
+        self.assertEqual(len(drifted["drifted_tasks"]), 1)
+        self.assertEqual(drifted["drifted_tasks"][0]["registered_ids"], ["old123"])
+        self.assertEqual(drifted["drifted_tasks"][0]["diff_fields"], ["prompt", "label"])
+
+        (self.root / ".pi-loop.json").write_text(json.dumps({
+            "tasks": [{
+                "id": "new456",
+                "cron": "0 23 * * *",
+                "label": "Daily v2",
+                "prompt": "Run latest maintenance spec.",
+                "recurring": True,
+                "durable": True,
+            }]
+        }), encoding="utf-8")
+        synced = self.store.status()["pi_loop_schedule"]
+        self.assertTrue(synced["all_registered"])
+        self.assertTrue(synced["in_sync"])
+        self.assertEqual(synced["missing_tasks"], [])
+        self.assertEqual(synced["drifted_tasks"], [])
+        self.assertEqual(synced["registered_count"], 1)
 
 
 if __name__ == "__main__":
