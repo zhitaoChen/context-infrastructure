@@ -69,8 +69,8 @@ context-infrastructure/
 │   ├── USER.md                  # 跨项目非敏感工作流偏好
 │   ├── COMMUNICATION.md         # 沟通风格指南（可直接用）
 │   ├── WORKSPACE.md             # 目录路由索引
-│   ├── axioms/                  # 13 条核心决策公理
-│   └── skills/                  # 14 份核心 skill（按 engineering/evaluation/agent_ops/research_writing 二级分类）
+│   ├── axioms/                  # 15 条核心决策公理
+│   └── skills/                  # 17 份核心 skill（按 engineering/evaluation/agent_ops/research_writing 二级分类）
 │
 ├── contexts/
 │   ├── memory/
@@ -102,7 +102,7 @@ context-infrastructure/
 
 ## 三层结构
 
-**展示层（按需参考）**：[`rules/axioms/`](rules/axioms/) 和 [`rules/skills/`](rules/skills/) 已精简为 13 条可执行核心公理与 14 份按任务域二级分类的核心 skill。
+**展示层（按需参考）**：[`rules/axioms/`](rules/axioms/) 和 [`rules/skills/`](rules/skills/) 沉淀了 15 条可执行核心公理与 17 份按任务域二级分类的核心 skill。
 
 **当前 active 层**：[`rules/SOUL.md`](rules/SOUL.md)、[`rules/USER.md`](rules/USER.md)、
 [`rules/COMMUNICATION.md`](rules/COMMUNICATION.md) 和两个索引组成常驻入口。具体 skills
