@@ -1,25 +1,39 @@
 {
-  "version": 1,
-  "description": "Personal Brain Pi 会话内每日知识维护定时任务声明式清单（跨设备持久化定义；本机注册状态保存在被 Git 忽略的 .pi-loop.json）",
+  "version": 2,
+  "description": "Personal Brain 多节点 Pi 会话内每日知识维护定时任务声明式清单（跨设备持久化定义；本机角色存于 .local/node.json，本机注册状态存于 .pi-loop.json）",
   "config_requirements": {
     "file": ".pi-loop.config.json",
     "recurringMaxAgeMs": 0
   },
+  "node_coordination": {
+    "local_config_file": "contexts/memory/.local/node.json",
+    "peer_repo_suffix": "context-infrastructure@context-infrastructure",
+    "default_priority": 100,
+    "base_hour_cst": 23,
+    "slot_minutes": 15,
+    "max_offset_minutes": 45,
+    "priority_guide": {
+      "primary": 10,
+      "secondary": 20,
+      "additional_node_default": "30, 40, ...（缺省未配置时按主机名哈希自动落入 23:15–23:45 错峰槽位，零冲突接入）"
+    },
+    "election_rule": "每日各节点各自独立完成本机历史采集与 daily；周日（或漏跑补跑）由当前在线的同仓库 peers 中 priority 最小（同 priority 按规范化主机名升序）的节点担任本周 coordinator，汇聚各在线节点非敏感观察摘要后统一执行 weekly、规则落地、commit/push 与全体广播；若更高优先级节点离线，次高在线节点在自身错峰槽位自动接管。"
+  },
   "prerequisites": [
     "在仓库根目录的 Pi 会话中启用，并保持该会话运行",
-    "先完成本机历史授权：python tools/brain/conversation_daily.py configure --confirmed",
-    "勿同时启用 Windows 后台计划任务 PersonalBrain-Pi-Daily / PersonalBrain-Pi-Weekly，避免重复处理"
+    "新机器可选配置 contexts/memory/.local/node.json（如 {\"priority\": 10} 或 {\"priority\": 20}）；未配置时自动以普通节点加入并分配错峰槽位",
+    "按本机实际使用的来源完成历史授权（不擅增来源或扩大授权）"
   ],
   "tasks": [
     {
       "id": "daily-knowledge-maintenance",
-      "label": "每日23点全量真实对话维护（周日综合并广播peer）",
+      "label": "每日23点窗口多节点知识维护（错峰采集、周日选主综合并广播peer）",
       "cron": "0 23 * * *",
       "timezone": "Asia/Shanghai",
       "recurring": true,
       "durable": true,
       "spec_file": "periodic_jobs/ai_heartbeat/prompts/pi_maintenance.md",
-      "prompt": "在当前Pi会话执行本仓库知识维护。先完整读取 periodic_jobs/ai_heartbeat/prompts/pi_maintenance.md、README.md、AGENTS.md 与常驻入口，按本机既有授权配置（不新增来源或扩大授权）严格遵循最新规约执行：先fetch并在原分支安全同步，每日全量覆盖北京时间目标日已落盘真实问答及未审积压，分页审阅并事务提交至本轮快照完成，循环运行 daily 分类至清空；周日（或缺少到期完成记录补跑）串行执行 weekly 综合、安全合并归位并验证提交推送，完成后向所有在线 Pi peers 广播周度状态（无论本周有无公开规则/skill更新均广播）。最后复扫并按规约汇报。"
+      "prompt": "在当前Pi会话执行本仓库知识维护。先完整读取 periodic_jobs/ai_heartbeat/prompts/pi_maintenance.md、README.md、AGENTS.md 与常驻入口，运行 python tools/brain/memory.py status 核对本机节点槽位与定时任务同步状态，按本机既有授权配置严格遵循最新规约执行：先fetch并在原分支安全同步，完成本机全量历史审阅（优先 --group-by session --context-days 3）与 daily 分类，再按多节点协议与在线同仓库 peers 协同（只交换非敏感抽象摘要）；周日（或缺少到期完成记录补跑）由当前在线最高优先级节点统一汇总执行 weekly、安全落地推送并向全体在线 Pi peers 广播（高优节点离线时由次优在线节点在自身槽位自动接管）。最后复扫并按规约汇报。"
     }
   ]
 }

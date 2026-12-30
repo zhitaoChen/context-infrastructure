@@ -1,13 +1,16 @@
 # Pi 会话内维护与调度说明
 
-## 当前运行方式：Pi 会话内单一持久任务
+## 当前运行方式：多节点 Pi 会话内单一持久任务
 
-本机使用单一持久 Pi 会话任务，每天北京时间 **23:00** 触发；周日在同一流程内先跑 daily、再串行跑 weekly，完成后向当前 Pi `agent-network` 所有在线 peers 广播周度通告（无论本周有无公开规则/skill 变更均广播）。若周日因关机或 Pi 未运行而漏跑，下次维护核对数据库 `runs` 后自动补跑。
+支持任意 N 台设备协同运行：每台机器运行各自的 Pi 会话内持久任务，每天北京时间 **23:00–23:45** 窗口错峰触发（主节点 `23:00`，副节点 `23:15`，未单独配置的新节点按主机名哈希自动落入 `23:15` / `23:30` / `23:45` 错峰槽位，零冲突接入）。
 
 - **声明式任务清单**：`periodic_jobs/ai_heartbeat/pi_loop_schedule.json`
-- **完整执行规约**：`periodic_jobs/ai_heartbeat/prompts/pi_maintenance.md`
-- **本机注册与配置**：`.pi-loop.json`（Git 忽略，存本机任务状态）与 `.pi-loop.config.json`（`recurringMaxAgeMs: 0` 关闭 7 天过期）。
-- **查看方式**：在 Pi 会话中运行 `/loop-list` 或 `cron_list`；使用 `python tools/brain/memory.py status` 检查 `pi_loop_schedule.all_registered` 与 `recent_runs`。
+- **完整执行与选主规约**：`periodic_jobs/ai_heartbeat/prompts/pi_maintenance.md`
+- **本机节点配置**：可选 `contexts/memory/.local/node.json`（Git 忽略，如主节点 `{"priority": 10}`、副节点 `{"priority": 20}`；不写时默认 `priority: 100` 自动加入）。
+- **多机分工与自动接管**：
+  - **每日**：各节点各自独立采集本机历史、跑 daily，并与在线同仓库 peers 互问非敏感摘要。
+  - **周日（或补跑）**：由当前在线同仓库 peers 中 `priority` 最小者担任本周 Coordinator，汇聚各在线节点非敏感观察摘要后统一执行 weekly、规则落地、commit/push 及唯一一次全体广播；若主节点离线，次高在线节点在自身错峰槽位自动接管。
+- **本机注册与查看**：`.pi-loop.json`（Git 忽略）与 `.pi-loop.config.json`（`recurringMaxAgeMs: 0`）。运行 `python tools/brain/memory.py status` 检查 `pi_loop_schedule.node.expected_cron` 与 `pi_loop_schedule.in_sync`。
 
 ## 采集与审阅边界
 

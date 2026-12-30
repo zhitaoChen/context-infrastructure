@@ -36,11 +36,11 @@
 
 Git 只同步公开规则与脚本，不同步原始历史、认证、`.local` 数据库或本机定时任务注册状态。在新设备上按以下顺序启用：
 
-1. 检查状态：`python tools/brain/memory.py status`（确认 `.pi-loop.config.json` 的 `recurringMaxAgeMs` 为 `0`）。
+1. 检查状态：`python tools/brain/memory.py status`（查看 `pi_loop_schedule.node.expected_cron` 自动分配的错峰槽位，确认 `.pi-loop.config.json` 的 `recurringMaxAgeMs` 为 `0`；如需指定为主/副节点，可在 `contexts/memory/.local/node.json` 写入 `{"priority": 10}` 或 `{"priority": 20}`，新机器不写也会自动以普通节点接入）。
 2. 按需授权本机历史采集（仅选当前机器实际使用的来源，不自动扩大范围）：
    - 对话局部脱敏模式：`python tools/brain/conversation_daily.py configure --confirmed`
    - 或旧引用队列模式：`python tools/brain/history.py configure ... --confirmed` / `python tools/brain/agent_history.py configure --source pi --backfill-days 30 --confirmed`
-3. 在仓库根目录打开 Pi 会话，读取 `periodic_jobs/ai_heartbeat/pi_loop_schedule.json` 并调用 `cron_create` 注册每日 `23:00` 持久任务（周日串行执行周综合并向所有在线 Pi peers 广播状态）。
+3. 在仓库根目录打开 Pi 会话，读取 `periodic_jobs/ai_heartbeat/pi_loop_schedule.json`，按 `memory.py status` 给出的本机 `expected_cron` 调用 `cron_create` 注册持久任务（周日自动按在线最高优先级选主综合、离线自动接管并广播全体 peers）。
 4. 不要同时启用 Windows 后台计划任务 `PersonalBrain-Pi-Daily` / `PersonalBrain-Pi-Weekly`，避免重复处理。
 
 详细运行边界见 [`docs/CRONTAB.md`](docs/CRONTAB.md) 与 [`periodic_jobs/ai_heartbeat/prompts/pi_maintenance.md`](periodic_jobs/ai_heartbeat/prompts/pi_maintenance.md)。

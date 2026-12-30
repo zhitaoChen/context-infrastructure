@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -298,17 +299,67 @@ def semantic_status(root):
             "enabled": False}
 
 
+def local_node_profile(root, coord=None):
+    """Resolve this machine's multi-node coordination priority and staggered cron slot."""
+    coord = coord or {}
+    default_priority = int(coord.get("default_priority", 100))
+    base_hour = int(coord.get("base_hour_cst", 23))
+    slot_minutes = int(coord.get("slot_minutes", 15))
+    max_offset = int(coord.get("max_offset_minutes", 45))
+    hostname = socket.gethostname().strip().lower() or "localhost"
+    node_path = root / "contexts" / "memory" / ".local" / "node.json"
+    priority = default_priority
+    configured = False
+    explicit_cron = None
+    if node_path.is_file():
+        try:
+            data = json.loads(node_path.read_text(encoding="utf-8-sig"))
+            if isinstance(data, dict):
+                if isinstance(data.get("priority"), int) and data["priority"] >= 1:
+                    priority = data["priority"]
+                    configured = True
+                if isinstance(data.get("cron"), str) and data["cron"].strip():
+                    explicit_cron = data["cron"].strip()
+        except (OSError, ValueError):
+            pass
+    if explicit_cron:
+        expected_cron = explicit_cron
+    elif priority <= 10:
+        expected_cron = f"0 {base_hour} * * *"
+    else:
+        slots = max(1, max_offset // max(1, slot_minutes))
+        if configured:
+            slot_index = min(max(1, (priority - 1) // 10), slots)
+        else:
+            slot_index = 1 + (int(hashlib.sha256(hostname.encode("utf-8")).hexdigest()[:8], 16) % slots)
+        minute = min(slot_index * slot_minutes, 59)
+        expected_cron = f"{minute} {base_hour} * * *"
+    role = "primary" if priority <= 10 else ("secondary" if priority <= 20 else "node")
+    return {
+        "hostname": hostname,
+        "priority": priority,
+        "role": role,
+        "configured": configured,
+        "expected_cron": expected_cron,
+        "config_file": "contexts/memory/.local/node.json",
+    }
+
+
 def pi_loop_schedule_status(root):
     spec_path = root / "periodic_jobs" / "ai_heartbeat" / "pi_loop_schedule.json"
     loop_path = root / ".pi-loop.json"
     config_path = root / ".pi-loop.config.json"
     defined_tasks = []
+    coord = {}
     if spec_path.is_file():
         try:
             spec = json.loads(spec_path.read_text(encoding="utf-8"))
             defined_tasks = [t for t in spec.get("tasks", []) if isinstance(t, dict)]
+            if isinstance(spec.get("node_coordination"), dict):
+                coord = spec["node_coordination"]
         except (OSError, ValueError):
             defined_tasks = []
+    node = local_node_profile(root, coord) if coord else None
     registered_tasks = []
     if loop_path.is_file():
         try:
@@ -326,7 +377,7 @@ def pi_loop_schedule_status(root):
     missing = []
     drifted = []
     for task in defined_tasks:
-        cron = task.get("cron")
+        cron = node["expected_cron"] if (node and task.get("id") == "daily-knowledge-maintenance") else task.get("cron")
         matches = [t for t in durable_registered if t.get("cron") == cron]
         if not matches:
             missing.append({"id": task.get("id"), "cron": cron, "label": task.get("label")})
@@ -351,7 +402,7 @@ def pi_loop_schedule_status(root):
                 "registered_ids": [m.get("id") for m in matches if m.get("id")],
                 "diff_fields": diff_fields,
             })
-    return {
+    result = {
         "spec_file": "periodic_jobs/ai_heartbeat/pi_loop_schedule.json",
         "spec_present": spec_path.is_file(),
         "defined_count": len(defined_tasks),
@@ -362,6 +413,9 @@ def pi_loop_schedule_status(root):
         "drifted_tasks": drifted,
         "recurring_max_age_ms": recurring_max_age_ms,
     }
+    if node is not None:
+        result["node"] = node
+    return result
 
 
 def daily_decisions(payload, rows):

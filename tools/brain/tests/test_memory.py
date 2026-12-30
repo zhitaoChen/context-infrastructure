@@ -372,6 +372,55 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(synced["drifted_tasks"], [])
         self.assertEqual(synced["registered_count"], 1)
 
+    def test_multi_node_staggered_schedule_primary_secondary_and_auto_new_node(self):
+        spec_dir = self.root / "periodic_jobs" / "ai_heartbeat"
+        spec_dir.mkdir(parents=True, exist_ok=True)
+        (spec_dir / "pi_loop_schedule.json").write_text(json.dumps({
+            "version": 2,
+            "node_coordination": {
+                "default_priority": 100,
+                "base_hour_cst": 23,
+                "slot_minutes": 15,
+                "max_offset_minutes": 45,
+            },
+            "tasks": [{
+                "id": "daily-knowledge-maintenance",
+                "cron": "0 23 * * *",
+                "label": "Daily",
+                "prompt": "Run spec.",
+            }],
+        }), encoding="utf-8")
+
+        # 1. Unconfigured new node gets automatic non-zero staggered slot (15/30/45)
+        auto_status = memory.pi_loop_schedule_status(self.root)
+        self.assertEqual(auto_status["node"]["role"], "node")
+        self.assertIn(auto_status["node"]["expected_cron"], {"15 23 * * *", "30 23 * * *", "45 23 * * *"})
+        self.assertEqual(auto_status["missing_tasks"][0]["cron"], auto_status["node"]["expected_cron"])
+
+        # 2. Explicit primary (priority 10) gets 23:00
+        (self.store.local / "node.json").write_text(json.dumps({"priority": 10}), encoding="utf-8")
+        primary = memory.pi_loop_schedule_status(self.root)
+        self.assertEqual(primary["node"]["role"], "primary")
+        self.assertEqual(primary["node"]["expected_cron"], "0 23 * * *")
+
+        # 3. Explicit secondary (priority 20) gets 23:15
+        (self.store.local / "node.json").write_text(json.dumps({"priority": 20}), encoding="utf-8")
+        secondary = memory.pi_loop_schedule_status(self.root)
+        self.assertEqual(secondary["node"]["role"], "secondary")
+        self.assertEqual(secondary["node"]["expected_cron"], "15 23 * * *")
+        (self.root / ".pi-loop.json").write_text(json.dumps({
+            "tasks": [{
+                "id": "sec1",
+                "cron": "15 23 * * *",
+                "label": "Daily",
+                "prompt": "Run spec.",
+                "recurring": True,
+                "durable": True,
+            }]
+        }), encoding="utf-8")
+        synced = memory.pi_loop_schedule_status(self.root)
+        self.assertTrue(synced["in_sync"])
+
 
 if __name__ == "__main__":
     unittest.main()
