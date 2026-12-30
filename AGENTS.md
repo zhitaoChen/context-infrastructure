@@ -42,7 +42,7 @@
   财务、健康、关系、法律或其他敏感数据，也不保存源码、凭据和原始会话。
 - 每日整理候选；每周综合审阅并按既有授权将验证过的非敏感方法归位到 rules（涉及敏感边界、权限扩大或实质性新决策仍须用户确认）。
 - 新会话需要记忆或任务结束准备采集时运行 `tools/brain/memory.py status`，
-  有失败、待审稿、本机定时任务未按 `periodic_jobs/ai_heartbeat/pi_loop_schedule.json` 注册或语义搜索门槛提示时告知用户，不反复提醒相同的已知问题。
+  查看 `pi_loop_schedule.node.expected_cron`（新设备未配置 `.local/node.json` 时自动分配 `23:15`–`23:45` 错峰槽位，主/副节点可按需配 `priority`）与 `in_sync`；有失败、待审稿、本机定时任务未按 `periodic_jobs/ai_heartbeat/pi_loop_schedule.json` 注册/漂移或语义搜索门槛提示时告知用户，不反复提醒相同的已知问题。
 - 长任务/中断恢复先读 `rules/skills/engineering/long_task_recovery.md`；项目检查点留在
   目标项目获准的本地 artifact 目录，不把任务状态塞进中央长期记忆。
 
