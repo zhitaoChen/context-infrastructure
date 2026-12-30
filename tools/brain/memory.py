@@ -320,19 +320,44 @@ def pi_loop_schedule_status(root):
             recurring_max_age_ms = json.loads(config_path.read_text(encoding="utf-8")).get("recurringMaxAgeMs")
         except (OSError, ValueError):
             recurring_max_age_ms = None
-    registered_crons = {t.get("cron") for t in registered_tasks if t.get("recurring") and t.get("durable")}
-    missing = [
-        {"id": t.get("id"), "cron": t.get("cron"), "label": t.get("label")}
-        for t in defined_tasks
-        if t.get("cron") not in registered_crons
-    ]
+    durable_registered = [t for t in registered_tasks if t.get("recurring") and t.get("durable")]
+    missing = []
+    drifted = []
+    for task in defined_tasks:
+        cron = task.get("cron")
+        matches = [t for t in durable_registered if t.get("cron") == cron]
+        if not matches:
+            missing.append({"id": task.get("id"), "cron": cron, "label": task.get("label")})
+            continue
+        expected_prompt = (task.get("prompt") or "").strip()
+        expected_label = (task.get("label") or "").strip()
+        exact = any(
+            (not expected_prompt or (m.get("prompt") or "").strip() == expected_prompt)
+            and (not expected_label or (m.get("label") or "").strip() == expected_label)
+            for m in matches
+        )
+        if not exact:
+            diff_fields = []
+            if expected_prompt and not any((m.get("prompt") or "").strip() == expected_prompt for m in matches):
+                diff_fields.append("prompt")
+            if expected_label and not any((m.get("label") or "").strip() == expected_label for m in matches):
+                diff_fields.append("label")
+            drifted.append({
+                "id": task.get("id"),
+                "cron": cron,
+                "label": task.get("label"),
+                "registered_ids": [m.get("id") for m in matches if m.get("id")],
+                "diff_fields": diff_fields,
+            })
     return {
         "spec_file": "periodic_jobs/ai_heartbeat/pi_loop_schedule.json",
         "spec_present": spec_path.is_file(),
         "defined_count": len(defined_tasks),
         "registered_count": len(registered_tasks),
         "all_registered": bool(defined_tasks) and not missing,
+        "in_sync": bool(defined_tasks) and not missing and not drifted,
         "missing_tasks": missing,
+        "drifted_tasks": drifted,
         "recurring_max_age_ms": recurring_max_age_ms,
     }
 
